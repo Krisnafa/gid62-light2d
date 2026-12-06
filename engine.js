@@ -1,5 +1,5 @@
 /**
- * Mini2DEngine v0.9 - Lightweight HTML5 Canvas Game Engine + Manual UI Control Placement
+ * Light2DEngine v0.9 - Lightweight HTML5 Canvas Game Engine + Manual UI Control Placement
  * Fitur: Delta-Time Loop, Scene Manager, Entity System (Empty/Custom), Sprite Pixel/Image Data,
  * View Mode ("side-view" | "top-down"), Manual UI Placement (Button Left/Right/Jump & Joystick)
  * terhubung ke objek Player, Serialization (JSON/Export), Multi-Rotation, Pinch Zoom & Two-Finger Pan.
@@ -557,7 +557,7 @@ class Scene {
   }
 }
 
-class Mini2DEngine {
+class Light2DEngine {
   constructor(canvasId, config = {}) {
     this.canvas = document.getElementById(canvasId);
     if (!this.canvas) {
