@@ -1,5 +1,5 @@
 /**
- * Light2DEngine v0.9 - Lightweight HTML5 Canvas Game Engine + Manual UI Control Placement
+ * Mini2DEngine v0.9 - Lightweight HTML5 Canvas Game Engine + Manual UI Control Placement
  * Fitur: Delta-Time Loop, Scene Manager, Entity System (Empty/Custom), Sprite Pixel/Image Data,
  * View Mode ("side-view" | "top-down"), Manual UI Placement (Button Left/Right/Jump & Joystick)
  * terhubung ke objek Player, Serialization (JSON/Export), Multi-Rotation, Pinch Zoom & Two-Finger Pan.
@@ -95,7 +95,7 @@ class Entity {
     this._spriteSrc = null;
 
     this.tag = options.tag || "empty";
-    this.behavior = options.behavior || "none"; // "none" | "player" | "coin" | "patrol" | "obstacle"
+    this.behavior = options.behavior || "none"; // "none" | "player" | "coin" | "patrol"
     this.isStatic = !!options.isStatic;
     this.isTrigger = !!options.isTrigger;
     this.useGravity = !!options.useGravity;
@@ -231,8 +231,9 @@ class Entity {
 
     if (this.behavior === "player") {
       const axis = input.getMoveAxis();
+      const analogActive = input.joystick.active;
 
-      if (isTopDown) {
+      if (isTopDown || analogActive) {
         this.vx = axis.x * this.speed;
         this.vy = axis.y * this.speed;
       } else {
@@ -246,23 +247,21 @@ class Entity {
         }
       }
 
-      if (!engine.infiniteWorld) {
-        if (this.x < 0) {
-          this.x = 0;
-          this._boundsDirty = true;
-        }
-        if (this.x + this.w > maxW) {
-          this.x = maxW - this.w;
-          this._boundsDirty = true;
-        }
-        if (this.y < 0) {
-          this.y = 0;
-          this._boundsDirty = true;
-        }
-        if (this.y + this.h > maxH) {
-          this.y = maxH - this.h;
-          this._boundsDirty = true;
-        }
+      if (this.x < 0) {
+        this.x = 0;
+        this._boundsDirty = true;
+      }
+      if (this.x + this.w > maxW) {
+        this.x = maxW - this.w;
+        this._boundsDirty = true;
+      }
+      if (this.y < 0) {
+        this.y = 0;
+        this._boundsDirty = true;
+      }
+      if (this.y + this.h > maxH) {
+        this.y = maxH - this.h;
+        this._boundsDirty = true;
       }
     } else if (this.behavior === "coin") {
       this._timer += dt * 4;
@@ -272,13 +271,6 @@ class Entity {
       this.vx = (this.speed * 0.5) * this._dir;
       if (this.x > this._startX + 80) this._dir = -1;
       if (this.x < this._startX - 80) this._dir = 1;
-    } else if (this.behavior === "obstacle") {
-      this._timer += dt * 3;
-      if (!this.isStatic && this.speed > 0) {
-        this.vx = (this.speed * 0.4) * this._dir;
-        if (this.x > this._startX + 60) this._dir = -1;
-        if (this.x < this._startX - 60) this._dir = 1;
-      }
     }
   }
 
@@ -297,7 +289,7 @@ class Entity {
       ctx.fillRect(x, y, w, h);
     }
 
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.55)";
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
     ctx.lineWidth = 1 / zoom;
     ctx.strokeRect(x, y, w, h);
   }
@@ -459,7 +451,8 @@ class Scene {
       }
 
       if (!ent.isStatic) {
-        if (!isTopDown && ent.useGravity) {
+        const suppressGravity = ent.behavior === "player" && engine.input.joystick.active;
+        if (!isTopDown && ent.useGravity && !suppressGravity) {
           ent.vy += engine.gravity * dt;
         }
 
@@ -505,10 +498,7 @@ class Scene {
         if (entity.behavior === "player" && other.behavior === "coin") {
           other.destroyed = true;
           this.score += 10;
-        } else if (
-          entity.behavior === "player" &&
-          (other.tag === "hazard" || other.behavior === "obstacle")
-        ) {
+        } else if (entity.behavior === "player" && other.tag === "hazard") {
           entity.x = entity._startX;
           entity.y = entity._startY;
           entity.vx = 0;
@@ -567,7 +557,7 @@ class Scene {
   }
 }
 
-class Light2DEngine {
+class Mini2DEngine {
   constructor(canvasId, config = {}) {
     this.canvas = document.getElementById(canvasId);
     if (!this.canvas) {
@@ -597,9 +587,6 @@ class Light2DEngine {
     this.panY = config.panY ?? 0;
 
     this.mode = config.mode || "edit";
-    this.cameraFollowPlayer = config.cameraFollowPlayer ?? true;
-    this.infiniteWorld = config.infiniteWorld ?? false;
-    this.matchParent = config.matchParent ?? false;
     this.selectedEntityId = null;
     this.selectedUIId = null;
 
@@ -624,38 +611,9 @@ class Light2DEngine {
     this.viewMode = mode === "top-down" ? "top-down" : "side-view";
   }
 
-  _syncWorldToParentSize() {
-    const parentEl = this.canvas.parentElement;
-    const rect = parentEl ? parentEl.getBoundingClientRect() : this.canvas.getBoundingClientRect();
-    const w = Math.max(200, Math.round(rect.width || window.innerWidth || 800));
-    const h = Math.max(200, Math.round(rect.height || window.innerHeight || 450));
-    this.worldWidth = w;
-    this.worldHeight = h;
-    this.orientation = h > w ? "portrait" : "landscape";
-  }
-
-  setMatchParent(enabled, recenter = true) {
-    this.matchParent = !!enabled;
-    if (this.matchParent) {
-      this._syncWorldToParentSize();
-      if (!this.fullscreen) {
-        this.canvas.width = this.worldWidth;
-        this.canvas.height = this.worldHeight;
-        this.width = this.worldWidth;
-        this.height = this.worldHeight;
-      } else {
-        this.resize(recenter);
-      }
-    } else {
-      this.setOrientation(this.orientation, recenter);
-    }
-  }
-
   setOrientation(mode, recenter = true) {
     this.orientation = mode === "portrait" ? "portrait" : "landscape";
-    if (this.matchParent) {
-      this._syncWorldToParentSize();
-    } else if (this.orientation === "portrait") {
+    if (this.orientation === "portrait") {
       this.worldWidth = 450;
       this.worldHeight = 800;
     } else {
@@ -681,31 +639,19 @@ class Light2DEngine {
     this.width = Math.max(1, Math.round(rect.width));
     this.height = Math.max(1, Math.round(rect.height));
 
-    if (this.matchParent) {
-      this.worldWidth = Math.max(200, this.width);
-      this.worldHeight = Math.max(200, this.height);
-      this.orientation = this.worldHeight > this.worldWidth ? "portrait" : "landscape";
-    }
-
     this.canvas.width = Math.round(this.width * this._dpr);
     this.canvas.height = Math.round(this.height * this._dpr);
     this.ctx.setTransform(this._dpr, 0, 0, this._dpr, 0, 0);
 
     if (centerCamera) {
-      if (this.matchParent) {
-        this.zoom = 1;
-        this.panX = 0;
-        this.panY = 0;
-      } else {
-        const fitScale = Math.min(
-          (this.width - 32) / this.worldWidth,
-          (this.height - 32) / this.worldHeight,
-          1
-        );
-        this.zoom = Math.max(this.minZoom, fitScale);
-        this.panX = (this.width - this.worldWidth * this.zoom) / 2;
-        this.panY = (this.height - this.worldHeight * this.zoom) / 2;
-      }
+      const fitScale = Math.min(
+        (this.width - 32) / this.worldWidth,
+        (this.height - 32) / this.worldHeight,
+        1
+      );
+      this.zoom = Math.max(this.minZoom, fitScale);
+      this.panX = (this.width - this.worldWidth * this.zoom) / 2;
+      this.panY = (this.height - this.worldHeight * this.zoom) / 2;
       if (this.onStatsUpdate) this.onStatsUpdate(this.fps, this.zoom);
     }
   }
@@ -802,17 +748,6 @@ class Light2DEngine {
 
     if (this.currentScene && this.mode === "play") {
       this.currentScene.update(dt, this);
-      if (this.cameraFollowPlayer !== false) {
-        const player = this.currentScene.entities.find((e) => !e.destroyed && e.behavior === "player");
-        if (player) {
-          const pc = player.getCenter();
-          const targetPanX = this.width * 0.5 - pc.x * this.zoom;
-          const targetPanY = this.height * 0.5 - pc.y * this.zoom;
-          const smooth = 1 - Math.exp(-8 * dt);
-          this.panX += (targetPanX - this.panX) * smooth;
-          this.panY += (targetPanY - this.panY) * smooth;
-        }
-      }
     }
 
     this.ctx.setTransform(this._dpr, 0, 0, this._dpr, 0, 0);
@@ -825,7 +760,7 @@ class Light2DEngine {
 
     if (this.mode === "edit") {
       this._drawGrid();
-    } else if (!this.infiniteWorld) {
+    } else {
       this.ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
       this.ctx.lineWidth = 1 / this.zoom;
       this.ctx.strokeRect(0, 0, this.worldWidth, this.worldHeight);
