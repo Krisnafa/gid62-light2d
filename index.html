@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Mini2D Studio - Manual UI Placement</title>
+  <title>Light2D Engine - Manual UI Placement</title>
   <style>
     :root {
       --bg-dark: #060911;
@@ -201,6 +201,23 @@
     }
     .dock-btn.play { background: #15803d; }
     .dock-btn.stop { background: #b91c1c; display: none; }
+    .flat-ico {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .flat-ico svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .dock-btn .flat-ico {
+      width: 20px;
+      height: 20px;
+    }
     .dock-ico {
       color: #7dd3fc;
       line-height: 1;
@@ -390,15 +407,181 @@
       border-radius: 12px;
       width: 100%;
       max-width: 640px;
-      padding: 16px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 10px;
-      max-height: 92dvh;
+      max-height: 90dvh;
       overflow-y: auto;
     }
     .sprite-modal {
-      max-width: 420px;
+      width: min(360px, 100%);
+      max-width: 360px;
+      flex-shrink: 0;
+    }
+    .sprite-row-top {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      width: 100%;
+    }
+    .sprite-row-bottom {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      width: 100%;
+    }
+    .sprite-row-bottom .sprite-tool-btn {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      padding: 0 8px;
+      font-size: 0.74rem;
+    }
+    .sprite-color-popover {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sprite-swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+    }
+    .sprite-swatch {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 5px;
+      border: 1.5px solid rgba(255,255,255,0.22);
+      cursor: pointer;
+      padding: 0;
+    }
+    .sprite-swatch.active {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px #38bdf8;
+    }
+    .sprite-custom-color-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .sprite-custom-rect-btn {
+      width: 56px;
+      height: 26px;
+      border-radius: 5px;
+      border: 1.5px solid rgba(255,255,255,0.35);
+      cursor: pointer;
+      padding: 0;
+    }
+    .sprite-donut-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .sprite-donut-stage {
+      position: relative;
+      width: 144px;
+      height: 144px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #spriteDonutCanvas {
+      width: 144px;
+      height: 144px;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .sprite-donut-center {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 2px solid #e0f2fe;
+      pointer-events: none;
+    }
+    .sprite-sl-sliders {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .sprite-slider-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    .sprite-slider-line span {
+      width: 38px;
+      flex-shrink: 0;
+    }
+    .sprite-slider-line input[type="range"] {
+      flex: 1;
+      accent-color: #38bdf8;
+      height: 4px;
+    }
+    .sprite-color-box {
+      width: 36px;
+      height: 34px;
+      flex: 0 0 36px;
+      padding: 2px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      cursor: pointer;
+      display: block;
+    }
+    .sprite-color-box::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    .sprite-color-box::-webkit-color-swatch {
+      border: none;
+      border-radius: 5px;
+    }
+    .sprite-color-box::-moz-color-swatch {
+      border: none;
+      border-radius: 5px;
+    }
+    .sprite-tool-btn {
+      height: 34px;
+      padding: 0 10px;
+      margin-top: 0 !important;
+      justify-content: center;
+    }
+    .sprite-grid-flat-btn {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: #7dd3fc;
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: none;
+    }
+    .sprite-grid-flat-btn.active {
+      background: #0284c7;
+      border-color: #7dd3fc;
+      color: #f0f9ff;
     }
     .sprite-toolbar {
       display: flex;
@@ -416,9 +599,11 @@
       padding: 10px;
     }
     #spriteCanvas {
-      width: 256px;
-      height: 256px;
+      width: 224px;
+      height: 224px;
       max-width: 100%;
+      max-height: 224px;
+      flex: 0 0 auto;
       aspect-ratio: 1 / 1;
       background: repeating-conic-gradient(#1e293b 0% 25%, #0f172a 0% 50%) 50% / 16px 16px;
       border: 1px solid var(--accent);
@@ -445,7 +630,7 @@
 
   <!-- FLOATING STATUS HUD -->
   <div class="hud-pill">
-    <strong>⚡ Mini2D</strong>
+    <strong><span class="flat-ico" style="width:14px;height:14px;"><svg viewBox="0 0 20 20" fill="none"><polygon points="11.5,2 4.5,11.5 10,11.5 8.5,18 15.5,8.5 10,8.5" fill="#7dd3fc"/></svg></span> Light2D</strong>
     <span id="mode-text">EDIT</span>
     <span id="view-badge" style="color:#7dd3fc">SIDE</span>
     <span id="fps-text" style="color:var(--muted)">60 FPS</span>
@@ -461,46 +646,40 @@
 
   <!-- SIDE DOCK MENU (SISI KANAN) -->
   <nav class="side-dock" aria-label="Editor Menu">
-    <button class="dock-btn play" id="btn-play" title="Play Test"><span class="dock-ico">▶</span></button>
-    <button class="dock-btn stop" id="btn-stop" title="Stop Test"><span class="dock-ico">⏹</span></button>
+    <button class="dock-btn play" id="btn-play" title="Play Test"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><polygon points="5,3.5 16.5,10 5,16.5" fill="#e0f2fe"/></svg></span></button>
+    <button class="dock-btn stop" id="btn-stop" title="Stop Test"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="4.5" y="4.5" width="11" height="11" rx="1.5" fill="#e0f2fe"/></svg></span></button>
     <div class="dock-sep"></div>
-    <button class="dock-btn" data-drawer="drawer-add" title="Tambah Objek & UI Kontrol"><span class="dock-ico">➕</span></button>
-    <button class="dock-btn" data-drawer="drawer-layers" title="Daftar Objek & UI"><span class="dock-ico">📑</span></button>
-    <button class="dock-btn" data-drawer="drawer-inspector" title="Properti Objek / UI"><span class="dock-ico">🎛️</span></button>
-    <button class="dock-btn" id="btn-open-sprite" title="Kanvas Pembuat Sprite"><span class="dock-ico">🎨</span></button>
+    <button class="dock-btn" data-drawer="drawer-add" title="Tambah Objek & UI Kontrol"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="8.5" y="3.5" width="3" height="13" rx="1" fill="#7dd3fc"/><rect x="3.5" y="8.5" width="13" height="3" rx="1" fill="#7dd3fc"/></svg></span></button>
+    <button class="dock-btn" data-drawer="drawer-layers" title="Daftar Objek & UI"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="4" width="14" height="3" rx="1" fill="#7dd3fc"/><rect x="3" y="8.5" width="14" height="3" rx="1" fill="#38bdf8"/><rect x="3" y="13" width="14" height="3" rx="1" fill="#0284c7"/></svg></span></button>
+    <button class="dock-btn" data-drawer="drawer-inspector" title="Properti Objek / UI"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="5" width="14" height="2" rx="1" fill="#7dd3fc"/><circle cx="7" cy="6" r="2.3" fill="#38bdf8"/><rect x="3" y="13" width="14" height="2" rx="1" fill="#7dd3fc"/><circle cx="13" cy="14" r="2.3" fill="#38bdf8"/></svg></span></button>
+    <button class="dock-btn" id="btn-open-sprite" title="Kanvas Pembuat Sprite"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="3.5" y="3.5" width="6" height="6" fill="#7dd3fc"/><rect x="10.5" y="3.5" width="6" height="6" fill="#38bdf8"/><rect x="3.5" y="10.5" width="6" height="6" fill="#0284c7"/><rect x="10.5" y="10.5" width="6" height="6" fill="#bae6fd"/></svg></span></button>
     <div class="dock-sep"></div>
-    <button class="dock-btn" data-drawer="drawer-settings" title="Pengaturan & Export"><span class="dock-ico">⚙️</span></button>
+    <button class="dock-btn" data-drawer="drawer-settings" title="Pengaturan & Export"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="4.5" y="4.5" width="11" height="11" rx="2.5" stroke="#7dd3fc" stroke-width="2.2"/><circle cx="10" cy="10" r="2.2" fill="#38bdf8"/></svg></span></button>
   </nav>
 
   <!-- DRAWER 1: TAMBAH OBJEK & KOMPONEN UI -->
   <aside class="drawer" id="drawer-add">
     <div class="drawer-header">
-      <span><span class="ico-blue">➕</span> Tambah Komponen</span>
+      <span><span class="ico-blue"><span class="flat-ico" style="width:14px;height:14px;"><svg viewBox="0 0 20 20" fill="none"><rect x="8.6" y="3.5" width="2.8" height="13" rx="1" fill="#7dd3fc"/><rect x="3.5" y="8.6" width="13" height="2.8" rx="1" fill="#7dd3fc"/></svg></span></span> Tambah Komponen</span>
       <button class="close-btn" onclick="closeAllDrawers()">✕</button>
     </div>
     <div class="list-stack">
       <button class="btn" onclick="addEmptyObject()">
         <span class="dot" style="background:#38bdf8"></span>Empty Object (Game)
       </button>
-      <p style="font-size:0.71rem; color:var(--muted); line-height:1.35;">
-        Objek kosong di scene (atur jadi <b>Player</b>, platform, atau sprite di Properti).
-      </p>
 
-      <div class="section-divider">🎮 Komponen UI Kontrol (Manual)</div>
-      <p style="font-size:0.71rem; color:var(--muted); line-height:1.35;">
-        Tambahkan kontrol secara manual lalu seret langsung di layar untuk menyesuaikan posisinya.
-      </p>
+      <div class="section-divider">Komponen UI Kontrol (Manual)</div>
       <button class="btn btn-ui" onclick="addManualUIControl('btn-left')">
-        ◀ Tombol Kiri (Side View)
+        Tombol Kiri (Side View)
       </button>
       <button class="btn btn-ui" onclick="addManualUIControl('btn-right')">
-        ▶ Tombol Kanan (Side View)
+        Tombol Kanan (Side View)
       </button>
       <button class="btn btn-ui" onclick="addManualUIControl('btn-jump')">
-        ⏫ Tombol Jump (Side View)
+        Tombol Jump (Side View)
       </button>
       <button class="btn btn-ui" onclick="addManualUIControl('joystick')">
-        🕹️ Analog Joystick (Top-Down / Side)
+        Analog Joystick (Top-Down / Side)
       </button>
     </div>
   </aside>
@@ -508,20 +687,20 @@
   <!-- DRAWER 2: LAYERS / HIERARCHY -->
   <aside class="drawer" id="drawer-layers">
     <div class="drawer-header">
-      <span><span class="ico-blue">📑</span> Layers (<span id="ent-count">0</span>)</span>
+      <span><span class="ico-blue"><span class="flat-ico" style="width:14px;height:14px;"><svg viewBox="0 0 20 20" fill="none"><rect x="3.5" y="4.5" width="13" height="2.6" rx="1" fill="#7dd3fc"/><rect x="3.5" y="8.7" width="13" height="2.6" rx="1" fill="#38bdf8"/><rect x="3.5" y="12.9" width="13" height="2.6" rx="1" fill="#0284c7"/></svg></span></span> Layers (<span id="ent-count">0</span>)</span>
       <button class="close-btn" onclick="closeAllDrawers()">✕</button>
     </div>
     <div style="font-size:0.7rem; color:var(--muted); font-weight:700;">OBJEK SCENE</div>
     <div class="list-stack" id="hierarchy-list"></div>
 
-    <div class="section-divider">UI KONTROL (<span id="ui-count">0</span>)</div>
+    <div class="section-divider">UI Kontrol (<span id="ui-count">0</span>)</div>
     <div class="list-stack" id="ui-hierarchy-list"></div>
   </aside>
 
   <!-- DRAWER 3: INSPECTOR (ENTITY & UI CONTROL) -->
   <aside class="drawer" id="drawer-inspector">
     <div class="drawer-header">
-      <span><span class="ico-blue">🎛️</span> Properti</span>
+      <span><span class="ico-blue"><span class="flat-ico" style="width:14px;height:14px;"><svg viewBox="0 0 20 20" fill="none"><rect x="3.5" y="5.5" width="13" height="2" rx="1" fill="#7dd3fc"/><circle cx="7.5" cy="6.5" r="2.2" fill="#38bdf8"/><rect x="3.5" y="12.5" width="13" height="2" rx="1" fill="#7dd3fc"/><circle cx="12.5" cy="13.5" r="2.2" fill="#38bdf8"/></svg></span></span> Properti</span>
       <button class="close-btn" onclick="closeAllDrawers()">✕</button>
     </div>
 
@@ -540,8 +719,8 @@
         <div class="sprite-preview-box">
           <img id="prop-sprite-thumb" class="sprite-thumb" alt="Sprite" style="display:none;" />
           <span id="prop-sprite-status" style="font-size:0.72rem; color:var(--muted); flex:1;">Tanpa sprite</span>
-          <button type="button" class="btn" style="padding:5px 7px;" onclick="openSpriteCreator(true)"><span class="ico-blue">🎨</span> Edit</button>
-          <button type="button" class="btn btn-danger" style="padding:5px 7px;" id="btn-clear-sprite" title="Hapus Sprite">✕</button>
+          <button type="button" class="btn" style="padding:5px 7px;" onclick="openSpriteCreator(true)">Edit</button>
+          <button type="button" class="btn btn-danger" style="padding:5px 7px;" id="btn-clear-sprite" title="Hapus Sprite">Hapus</button>
         </div>
       </div>
       <div class="form-row">
@@ -591,8 +770,8 @@
       <label class="check-row"><input type="checkbox" id="prop-gravity" /> Use Gravity</label>
       <label class="check-row"><input type="checkbox" id="prop-trigger" /> Is Trigger (Sensor)</label>
       <div class="form-row" style="margin-top:6px;">
-        <button class="btn btn-center" id="btn-duplicate"><span class="ico-blue">📄</span> Duplikat</button>
-        <button class="btn btn-center btn-danger" id="btn-delete"><span class="ico-blue">🗑</span> Hapus</button>
+        <button class="btn btn-center" id="btn-duplicate">Duplikat</button>
+        <button class="btn btn-center btn-danger" id="btn-delete">Hapus</button>
       </div>
     </div>
 
@@ -614,9 +793,6 @@
       <div class="form-group">
         <label>Hubungkan ke Objek Player</label>
         <select id="ui-prop-target"></select>
-        <span style="font-size:0.68rem; color:var(--muted);">
-          Kontrol ini hanya aktif jika ada objek dengan behavior <b>Player</b> yang terhubung.
-        </span>
       </div>
       <div class="form-row">
         <div class="form-group"><label>Posisi X (px)</label><input type="number" id="ui-prop-x" /></div>
@@ -626,51 +802,43 @@
         <label>Ukuran Tombol / Diameter Joystick (px)</label>
         <input type="number" id="ui-prop-size" min="36" max="220" />
       </div>
-      <button type="button" class="btn btn-center btn-danger" id="btn-ui-delete" style="margin-top:6px;">
-        <span class="ico-blue">🗑</span> Hapus Komponen UI
-      </button>
+      <button type="button" class="btn btn-center btn-danger" id="btn-ui-delete" style="margin-top:6px;">Hapus Komponen UI</button>
     </div>
   </aside>
 
   <!-- DRAWER 4: SETTINGS, SAVE & EXPORT -->
   <aside class="drawer" id="drawer-settings">
     <div class="drawer-header">
-      <span><span class="ico-blue">⚙️</span> Menu & Project</span>
+      <span><span class="ico-blue"><span class="flat-ico" style="width:14px;height:14px;"><svg viewBox="0 0 20 20" fill="none"><rect x="4.5" y="4.5" width="11" height="11" rx="2.5" stroke="#7dd3fc" stroke-width="2"/><circle cx="10" cy="10" r="2.2" fill="#38bdf8"/></svg></span></span> Menu & Project</span>
       <button class="close-btn" onclick="closeAllDrawers()">✕</button>
     </div>
     <div class="form-group">
       <label>Mode Fisika & Gerak Player</label>
       <div class="form-row">
-        <button type="button" class="btn btn-center btn-primary" id="btn-view-side">↔ Side View</button>
-        <button type="button" class="btn btn-center" id="btn-view-topdown">🕹 Top-Down</button>
+        <button type="button" class="btn btn-center btn-primary" id="btn-view-side">Side View</button>
+        <button type="button" class="btn btn-center" id="btn-view-topdown">Top-Down</button>
       </div>
-      <span style="font-size:0.69rem; color:var(--muted); line-height:1.35;">
-        Side View: gerak horizontal + gravitasi & jump. Top-Down: gerak 360° tanpa gravitasi. Tombol/Joystick ditambahkan manual lewat menu ➕.
-      </span>
     </div>
     <div class="form-group">
       <label>Kamera & Batas Area Play</label>
-      <button type="button" class="btn btn-center btn-primary" id="btn-cam-follow"><span class="ico-blue">📷</span> Camera Follow Player: ON</button>
-      <button type="button" class="btn btn-center" id="btn-infinite-world" style="margin-top:6px;"><span class="ico-blue">♾️</span> Kanvas Tidak Terbatas: OFF</button>
-      <span style="font-size:0.69rem; color:var(--muted); line-height:1.35;">
-        Aktifkan agar player bisa menjelajah melampaui batas stage awal dan menjangkau objek di luar frame kanvas.
-      </span>
+      <button type="button" class="btn btn-center btn-primary" id="btn-cam-follow">Camera Follow Player: ON</button>
+      <button type="button" class="btn btn-center" id="btn-infinite-world" style="margin-top:6px;">Kanvas Tidak Terbatas: OFF</button>
     </div>
     <div class="form-group">
       <label>Ukuran & Orientasi Frame Kanvas (<span id="stage-size-label">800×450</span>)</label>
-      <button type="button" class="btn btn-center" id="btn-match-parent" style="margin-bottom:6px;"><span class="ico-blue">📐</span> Match Parent (Sesuai Layar): OFF</button>
+      <button type="button" class="btn btn-center" id="btn-match-parent" style="margin-bottom:6px;">Match Parent (Sesuai Layar): OFF</button>
       <div class="form-row" id="orient-buttons-row">
-        <button type="button" class="btn btn-center btn-primary" id="btn-orient-landscape">📱 Landscape</button>
-        <button type="button" class="btn btn-center" id="btn-orient-portrait">📲 Portrait</button>
+        <button type="button" class="btn btn-center btn-primary" id="btn-orient-landscape">Landscape</button>
+        <button type="button" class="btn btn-center" id="btn-orient-portrait">Portrait</button>
       </div>
     </div>
     <div class="list-stack">
-      <button class="btn" id="btn-reset-zoom"><span class="ico-blue">🔍</span> Reset & Tengah Kamera</button>
-      <button class="btn" id="btn-snap"><span class="ico-blue">🧲</span> Snap Grid: ON</button>
-      <button class="btn" id="btn-debug"><span class="ico-blue">🟩</span> Hitbox Debug: OFF</button>
-      <button class="btn" id="btn-save"><span class="ico-blue">💾</span> Simpan Project</button>
-      <button class="btn btn-primary" id="btn-export"><span class="ico-blue">📦</span> Export ke HTML</button>
-      <button class="btn btn-danger" id="btn-reset"><span class="ico-blue">🗑️</span> Kosongkan Scene</button>
+      <button class="btn" id="btn-reset-zoom">Reset & Tengah Kamera</button>
+      <button class="btn" id="btn-snap">Snap Grid: ON</button>
+      <button class="btn" id="btn-debug">Hitbox Debug: OFF</button>
+      <button class="btn" id="btn-save">Simpan Project</button>
+      <button class="btn btn-primary" id="btn-export">Export ke HTML</button>
+      <button class="btn btn-danger" id="btn-reset">Kosongkan Scene</button>
     </div>
   </aside>
 
@@ -678,32 +846,57 @@
   <div class="modal-backdrop" id="sprite-modal">
     <div class="modal sprite-modal">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <strong style="color:var(--accent);"><span class="ico-blue">🎨</span> Kanvas Pembuat Sprite</strong>
+        <strong style="color:var(--accent);"><span class="ico-blue"><span class="flat-ico" style="width:15px;height:15px;"><svg viewBox="0 0 20 20" fill="none"><rect x="3.5" y="3.5" width="6" height="6" fill="#7dd3fc"/><rect x="10.5" y="3.5" width="6" height="6" fill="#38bdf8"/><rect x="3.5" y="10.5" width="6" height="6" fill="#0284c7"/><rect x="10.5" y="10.5" width="6" height="6" fill="#bae6fd"/></svg></span></span> Kanvas Pembuat Sprite</strong>
         <button class="close-btn" onclick="closeSpriteModal()">✕</button>
       </div>
       <div class="sprite-toolbar">
-        <div class="form-group" style="flex:1; min-width:90px;">
-          <label>Grid</label>
-          <select id="sprite-grid-size">
-            <option value="8">8×8</option>
-            <option value="16" selected>16×16</option>
-            <option value="24">24×24</option>
-            <option value="32">32×32</option>
-          </select>
+        <div class="sprite-row-top">
+          <div class="form-group" style="width:100%;">
+            <label>Grid</label>
+            <select id="sprite-grid-size" style="width:100%;">
+              <option value="8">8×8</option>
+              <option value="16" selected>16×16</option>
+              <option value="24">24×24</option>
+              <option value="32">32×32</option>
+            </select>
+          </div>
         </div>
-        <div class="form-group" style="width:68px;">
-          <label>Warna</label>
-          <input type="color" id="sprite-color" value="#38bdf8" style="height:30px; padding:2px;" />
+        <div class="sprite-row-bottom">
+          <button type="button" id="sprite-color-btn" class="sprite-color-box" aria-label="Pilih Warna" title="Pilih Warna" style="background:#38bdf8;"></button>
+          <input type="color" id="sprite-color" value="#38bdf8" style="display:none;" aria-hidden="true" />
+          <button type="button" class="btn sprite-tool-btn" id="btn-sprite-pen"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><polygon points="4,16 6.5,10 14.5,2 18,5.5 10,13.5" fill="#7dd3fc"/><rect x="3.5" y="14.5" width="3" height="2" fill="#e0f2fe"/></svg></span> Kuas</button>
+          <button type="button" class="btn sprite-tool-btn" id="btn-sprite-eraser"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><polygon points="4,12.5 11.5,5 16.5,10 9,17.5 4,17.5" fill="#7dd3fc"/><line x1="3.5" y1="17.5" x2="17" y2="17.5" stroke="#bae6fd" stroke-width="1.8"/></svg></span> Hapus</button>
         </div>
-        <button type="button" class="btn btn-center" id="btn-sprite-pen" style="margin-top:14px;">✏️ Kuas</button>
-        <button type="button" class="btn btn-center" id="btn-sprite-eraser" style="margin-top:14px;">🧹 Hapus</button>
+      </div>
+      <div id="sprite-color-popover" class="sprite-color-popover" style="display:none;">
+        <div class="sprite-swatch-grid" id="sprite-swatch-grid"></div>
+        <div class="sprite-custom-color-row">
+          <span>Kustom</span>
+          <button type="button" id="sprite-custom-btn" class="sprite-custom-rect-btn" title="Buka Roda Warna" style="background:#38bdf8;"></button>
+        </div>
+        <div id="sprite-donut-wrap" class="sprite-donut-wrap" style="display:none;">
+          <div class="sprite-donut-stage">
+            <canvas id="spriteDonutCanvas" width="144" height="144"></canvas>
+            <div id="sprite-donut-preview" class="sprite-donut-center" title="Warna Terpilih"></div>
+          </div>
+          <div class="sprite-sl-sliders">
+            <label class="sprite-slider-line">
+              <span>Cerah</span>
+              <input type="range" id="sprite-lightness-slider" min="10" max="92" value="60" />
+            </label>
+            <label class="sprite-slider-line">
+              <span>Pekat</span>
+              <input type="range" id="sprite-saturation-slider" min="0" max="100" value="95" />
+            </label>
+          </div>
+        </div>
       </div>
       <div class="sprite-canvas-wrap">
         <canvas id="spriteCanvas" width="256" height="256"></canvas>
       </div>
       <div class="form-row">
-        <button type="button" class="btn btn-center btn-danger" id="btn-sprite-clear">🗑 Bersihkan</button>
-        <button type="button" class="btn btn-center btn-primary" id="btn-sprite-apply">✔ Terapkan ke Objek</button>
+        <button type="button" class="btn btn-center btn-danger" id="btn-sprite-clear"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="5" y="6" width="10" height="10.5" rx="1.5" fill="#fca5a5"/><rect x="4" y="3.8" width="12" height="2" rx="1" fill="#fca5a5"/><rect x="8" y="2" width="4" height="1.8" rx="0.8" fill="#fca5a5"/></svg></span> Bersihkan</button>
+        <button type="button" class="btn btn-center btn-primary" id="btn-sprite-apply"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><polyline points="4,10.5 8.2,14.7 16,6" stroke="#e0f2fe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Terapkan ke Objek</button>
       </div>
     </div>
   </div>
@@ -717,24 +910,24 @@
       </div>
       <textarea id="export-code" readonly></textarea>
       <div style="display:flex; gap:8px; justify-content:flex-end;">
-        <button class="btn" onclick="copyExportCode()">📋 Copy</button>
-        <button class="btn btn-primary" onclick="downloadExportFile()">⬇ Download HTML</button>
+        <button class="btn" onclick="copyExportCode()"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="7" y="3.5" width="9" height="11" rx="1.5" stroke="#7dd3fc" stroke-width="2"/><rect x="4" y="6.5" width="9" height="11" rx="1.5" fill="#1f2937" stroke="#38bdf8" stroke-width="2"/></svg></span> Copy</button>
+        <button class="btn btn-primary" onclick="downloadExportFile()"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="8.6" y="3.5" width="2.8" height="8" rx="1" fill="#e0f2fe"/><polygon points="5.5,10.5 14.5,10.5 10,15.5" fill="#e0f2fe"/><rect x="4" y="16.2" width="12" height="1.8" rx="0.9" fill="#e0f2fe"/></svg></span> Download HTML</button>
       </div>
     </div>
   </div>
 
   <script src="engine.js"></script>
   <script>
-    const savedOrientation = localStorage.getItem("mini2d_orientation") || "landscape";
-    const savedViewMode = localStorage.getItem("mini2d_view_mode") || "side-view";
+    const savedOrientation = localStorage.getItem("light2d_orientation") || "landscape";
+    const savedViewMode = localStorage.getItem("light2d_view_mode") || "side-view";
 
-    const savedCamFollow = localStorage.getItem("mini2d_cam_follow");
+    const savedCamFollow = localStorage.getItem("light2d_cam_follow");
     const initialCamFollow = savedCamFollow === null ? true : savedCamFollow === "true";
 
-    const savedInfiniteWorld = localStorage.getItem("mini2d_infinite_world") === "true";
-    const savedMatchParent = localStorage.getItem("mini2d_match_parent") === "true";
+    const savedInfiniteWorld = localStorage.getItem("light2d_infinite_world") === "true";
+    const savedMatchParent = localStorage.getItem("light2d_match_parent") === "true";
 
-    const engine = new Mini2DEngine("editorCanvas", {
+    const engine = new Light2DEngine("editorCanvas", {
       gravity: 1100,
       bgColor: "#0b1120",
       orientation: savedOrientation,
@@ -790,7 +983,7 @@
 
     function applyViewMode(mode) {
       engine.setViewMode(mode);
-      localStorage.setItem("mini2d_view_mode", engine.viewMode);
+      localStorage.setItem("light2d_view_mode", engine.viewMode);
       const isTopDown = engine.viewMode === "top-down";
       viewBadge.textContent = isTopDown ? "TOP-DOWN" : "SIDE";
       btnViewSide.classList.toggle("btn-primary", !isTopDown);
@@ -893,10 +1086,10 @@
         wrap.style.height = ctrl.size + "px";
 
         const boundPlayer = players.find((p) => p.id === ctrl.targetPlayerId) || players[0];
-        const badgeText = boundPlayer ? `→ ${boundPlayer.name}` : "⚠ No Player";
+        const badgeHtml = boundPlayer ? `→ ${boundPlayer.name}` : `<span class="flat-ico" style="width:11px;height:11px;"><svg viewBox="0 0 20 20" fill="none"><polygon points="10,2.5 18.5,17 1.5,17" fill="#facc15"/><rect x="9.1" y="7.5" width="1.8" height="5" rx="0.8" fill="#062235"/><circle cx="10" cy="14.5" r="1.1" fill="#062235"/></svg></span> No Player`;
         const badge = document.createElement("span");
         badge.className = "ui-tag-badge";
-        badge.textContent = badgeText;
+        badge.innerHTML = badgeHtml;
         wrap.appendChild(badge);
 
         if (ctrl.type === "joystick") {
@@ -1142,7 +1335,7 @@
       scene.onRenderUI = null;
     }
 
-    const rawSaved = localStorage.getItem("mini2d_project");
+    const rawSaved = localStorage.getItem("light2d_project");
     const initialScene = rawSaved ? Scene.fromJSON(JSON.parse(rawSaved)) : createDefaultScene();
     attachSceneUI(initialScene);
     engine.loadScene(initialScene);
@@ -1424,7 +1617,6 @@
           : `<span class="dot" style="background:${ent.color};margin-right:6px;"></span>`;
         div.innerHTML = `
           <span style="display:flex;align-items:center;">${badge}${ent.name}</span>
-          <span style="font-size:0.68rem;color:var(--muted)">${ent.behavior === "player" ? "PLAYER" : ent.tag}</span>
         `;
         div.onclick = () => {
           selectEntity(ent.id);
@@ -1441,10 +1633,9 @@
       uiControls.forEach((ctrl) => {
         const div = document.createElement("div");
         div.className = "list-item" + (ctrl.id === engine.selectedUIId ? " active" : "");
-        const icon = ctrl.type === "joystick" ? "🕹️" : "🎮";
+        const icon = ctrl.type === "joystick" ? `<span class="flat-ico" style="width:14px;height:14px;"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="11.5" r="5.5" stroke="#7dd3fc" stroke-width="1.8"/><line x1="10" y1="11.5" x2="10" y2="5" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="4.5" r="2.2" fill="#bae6fd"/></svg></span>` : `<span class="flat-ico" style="width:14px;height:14px;"><svg viewBox="0 0 20 20" fill="none"><rect x="2.5" y="6" width="15" height="9" rx="3" stroke="#7dd3fc" stroke-width="1.8"/><rect x="6.5" y="8" width="1.5" height="5" rx="0.6" fill="#38bdf8"/><rect x="4.7" y="9.7" width="5" height="1.5" rx="0.6" fill="#38bdf8"/><circle cx="13.5" cy="9.5" r="1.2" fill="#bae6fd"/><circle cx="15" cy="11.5" r="1.2" fill="#38bdf8"/></svg></span>`;
         div.innerHTML = `
           <span style="display:flex;align-items:center;gap:6px;">${icon} ${ctrl.type}</span>
-          <span style="font-size:0.68rem;color:#7dd3fc">${ctrl.x},${ctrl.y}</span>
         `;
         div.onclick = () => {
           selectUIControl(ctrl.id);
@@ -1711,6 +1902,215 @@
     const spriteCtx = spriteCanvas.getContext("2d");
     const spriteGridSelect = document.getElementById("sprite-grid-size");
     const spriteColorInput = document.getElementById("sprite-color");
+    const spriteColorBtn = document.getElementById("sprite-color-btn");
+    const spriteColorPopover = document.getElementById("sprite-color-popover");
+    const spriteSwatchGrid = document.getElementById("sprite-swatch-grid");
+    const spriteCustomBtn = document.getElementById("sprite-custom-btn");
+    const spriteDonutWrap = document.getElementById("sprite-donut-wrap");
+    const spriteDonutCanvas = document.getElementById("spriteDonutCanvas");
+    const spriteDonutPreview = document.getElementById("sprite-donut-preview");
+    const spriteLightSlider = document.getElementById("sprite-lightness-slider");
+    const spriteSatSlider = document.getElementById("sprite-saturation-slider");
+
+    let donutHue = 199;
+    let donutSat = 95;
+    let donutLight = 60;
+    let isDraggingDonut = false;
+
+    function hslToHex(h, s, l) {
+      s /= 100;
+      l /= 100;
+      const k = (n) => (n + h / 30) % 12;
+      const a = s * Math.min(l, 1 - l);
+      const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+      const toHex = (x) => Math.round(x * 255).toString(16).padStart(2, "0");
+      return "#" + toHex(f(0)) + toHex(f(8)) + toHex(f(4));
+    }
+
+    function hexToHsl(hex) {
+      const clean = hex.replace("#", "");
+      if (clean.length !== 6) return { h: 199, s: 95, l: 60 };
+      const r = parseInt(clean.slice(0, 2), 16) / 255;
+      const g = parseInt(clean.slice(2, 4), 16) / 255;
+      const b = parseInt(clean.slice(4, 6), 16) / 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0;
+      const l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case r: h = ((g - b) / d + (g < b ? 6 : 0)) * 60; break;
+          case g: h = ((b - r) / d + 2) * 60; break;
+          case b: h = ((r - g) / d + 4) * 60; break;
+        }
+      }
+      return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
+    }
+
+    function drawDonutWheel() {
+      if (!spriteDonutCanvas) return;
+      const dctx = spriteDonutCanvas.getContext("2d");
+      const w = spriteDonutCanvas.width;
+      const h = spriteDonutCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const outerR = cx - 4;
+      const innerR = outerR - 24;
+
+      dctx.clearRect(0, 0, w, h);
+
+      for (let deg = 0; deg < 360; deg += 2) {
+        const startRad = ((deg - 1.5) * Math.PI) / 180;
+        const endRad = ((deg + 1.5) * Math.PI) / 180;
+        dctx.beginPath();
+        dctx.arc(cx, cy, outerR, startRad, endRad);
+        dctx.arc(cx, cy, innerR, endRad, startRad, true);
+        dctx.closePath();
+        dctx.fillStyle = `hsl(${deg}, ${donutSat}%, ${donutLight}%)`;
+        dctx.fill();
+      }
+
+      // Ring borders
+      dctx.strokeStyle = "rgba(255,255,255,0.22)";
+      dctx.lineWidth = 1.5;
+      dctx.beginPath();
+      dctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+      dctx.stroke();
+      dctx.beginPath();
+      dctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+      dctx.stroke();
+
+      // Hue indicator handle
+      const rad = (donutHue * Math.PI) / 180;
+      const midR = (outerR + innerR) / 2;
+      const hx = cx + Math.cos(rad) * midR;
+      const hy = cy + Math.sin(rad) * midR;
+      dctx.beginPath();
+      dctx.arc(hx, hy, 7, 0, Math.PI * 2);
+      dctx.fillStyle = hslToHex(donutHue, donutSat, donutLight);
+      dctx.fill();
+      dctx.lineWidth = 2.2;
+      dctx.strokeStyle = "#ffffff";
+      dctx.stroke();
+    }
+
+    function updateDonutFromPointer(e) {
+      if (!spriteDonutCanvas) return;
+      const rect = spriteDonutCanvas.getBoundingClientRect();
+      const dx = e.clientX - (rect.left + rect.width / 2);
+      const dy = e.clientY - (rect.top + rect.height / 2);
+      let deg = Math.round((Math.atan2(dy, dx) * 180) / Math.PI);
+      if (deg < 0) deg += 360;
+      donutHue = deg;
+      const hex = hslToHex(donutHue, donutSat, donutLight);
+      setSpriteColor(hex, false);
+      setSpriteTool("pen");
+      drawDonutWheel();
+    }
+
+    const PRESET_COLORS = [
+      "#38bdf8", "#0284c7", "#22c55e", "#facc15",
+      "#f97316", "#ef4444", "#a855f7", "#ec4899",
+      "#ffffff", "#cbd5e1", "#64748b", "#1e293b",
+      "#0f172a", "#14b8a6", "#84cc16", "#fde047"
+    ];
+
+    function setSpriteColor(hex, syncHsl = true) {
+      if (!hex) return;
+      spriteColorInput.value = hex;
+      if (spriteColorBtn) spriteColorBtn.style.background = hex;
+      if (spriteCustomBtn) spriteCustomBtn.style.background = hex;
+      if (spriteDonutPreview) spriteDonutPreview.style.background = hex;
+      if (syncHsl) {
+        const parsed = hexToHsl(hex);
+        donutHue = parsed.h;
+        donutSat = parsed.s;
+        donutLight = Math.max(10, Math.min(92, parsed.l));
+        if (spriteSatSlider) spriteSatSlider.value = String(donutSat);
+        if (spriteLightSlider) spriteLightSlider.value = String(donutLight);
+      }
+      if (spriteSwatchGrid) {
+        spriteSwatchGrid.querySelectorAll(".sprite-swatch").forEach((el) => {
+          el.classList.toggle("active", el.dataset.color.toLowerCase() === hex.toLowerCase());
+        });
+      }
+    }
+
+    if (spriteSwatchGrid) {
+      PRESET_COLORS.forEach((hex) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "sprite-swatch";
+        b.dataset.color = hex;
+        b.style.background = hex;
+        b.title = hex;
+        b.onclick = () => {
+          setSpriteColor(hex, true);
+          setSpriteTool("pen");
+          if (spriteDonutWrap) spriteDonutWrap.style.display = "none";
+          if (spriteColorPopover) spriteColorPopover.style.display = "none";
+        };
+        spriteSwatchGrid.appendChild(b);
+      });
+    }
+
+    if (spriteColorBtn && spriteColorPopover) {
+      spriteColorBtn.onclick = (e) => {
+        e.stopPropagation();
+        const isOpen = spriteColorPopover.style.display !== "none";
+        spriteColorPopover.style.display = isOpen ? "none" : "flex";
+        if (!isOpen && spriteDonutWrap && spriteDonutWrap.style.display !== "none") {
+          drawDonutWheel();
+        }
+      };
+    }
+
+    if (spriteCustomBtn && spriteDonutWrap) {
+      spriteCustomBtn.onclick = (e) => {
+        e.stopPropagation();
+        const isOpen = spriteDonutWrap.style.display !== "none";
+        spriteDonutWrap.style.display = isOpen ? "none" : "flex";
+        if (!isOpen) drawDonutWheel();
+      };
+    }
+
+    if (spriteDonutCanvas) {
+      spriteDonutCanvas.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        isDraggingDonut = true;
+        spriteDonutCanvas.setPointerCapture(e.pointerId);
+        updateDonutFromPointer(e);
+      });
+      spriteDonutCanvas.addEventListener("pointermove", (e) => {
+        if (!isDraggingDonut) return;
+        updateDonutFromPointer(e);
+      });
+      const stopDonutDrag = () => { isDraggingDonut = false; };
+      spriteDonutCanvas.addEventListener("pointerup", stopDonutDrag);
+      spriteDonutCanvas.addEventListener("pointercancel", stopDonutDrag);
+    }
+
+    if (spriteLightSlider) {
+      spriteLightSlider.addEventListener("input", () => {
+        donutLight = Number(spriteLightSlider.value);
+        const hex = hslToHex(donutHue, donutSat, donutLight);
+        setSpriteColor(hex, false);
+        setSpriteTool("pen");
+        drawDonutWheel();
+      });
+    }
+
+    if (spriteSatSlider) {
+      spriteSatSlider.addEventListener("input", () => {
+        donutSat = Number(spriteSatSlider.value);
+        const hex = hslToHex(donutHue, donutSat, donutLight);
+        setSpriteColor(hex, false);
+        setSpriteTool("pen");
+        drawDonutWheel();
+      });
+    }
+    setSpriteColor(spriteColorInput.value || "#38bdf8");
     const btnSpritePen = document.getElementById("btn-sprite-pen");
     const btnSpriteEraser = document.getElementById("btn-sprite-eraser");
 
@@ -1890,6 +2290,8 @@
     }
 
     function closeSpriteModal() {
+      if (spriteDonutWrap) spriteDonutWrap.style.display = "none";
+      if (spriteColorPopover) spriteColorPopover.style.display = "none";
       isDrawingSprite = false;
       spriteModal.classList.remove("open");
     }
@@ -1945,7 +2347,7 @@
     function syncMatchParentUI() {
       const mp = !!engine.matchParent;
       if (btnMatchParent) {
-        btnMatchParent.innerHTML = `<span class="ico-blue">📐</span> Match Parent (Sesuai Layar): ${mp ? "ON" : "OFF"}`;
+        btnMatchParent.textContent = `Match Parent (Sesuai Layar): ${mp ? "ON" : "OFF"}`;
         btnMatchParent.classList.toggle("btn-primary", mp);
       }
       if (orientButtonsRow) {
@@ -1959,7 +2361,7 @@
 
     function applyMatchParentMode(enabled, recenter = true) {
       engine.setMatchParent(!!enabled, recenter);
-      localStorage.setItem("mini2d_match_parent", String(!!engine.matchParent));
+      localStorage.setItem("light2d_match_parent", String(!!engine.matchParent));
       syncMatchParentUI();
       updateHudStats();
     }
@@ -1970,7 +2372,7 @@
 
     function applyEditorOrientation(mode, recenter = true) {
       engine.setOrientation(mode, recenter);
-      localStorage.setItem("mini2d_orientation", engine.orientation);
+      localStorage.setItem("light2d_orientation", engine.orientation);
       btnOrientLandscape.classList.toggle("btn-primary", engine.orientation === "landscape");
       btnOrientPortrait.classList.toggle("btn-primary", engine.orientation === "portrait");
       syncMatchParentUI();
@@ -1993,25 +2395,25 @@
     document.getElementById("btn-snap").onclick = (e) => {
       snapToGrid = !snapToGrid;
       engine.showGrid = snapToGrid;
-      e.target.textContent = "🧲 Snap Grid: " + (snapToGrid ? "ON" : "OFF");
+      e.target.textContent = "Snap Grid: " + (snapToGrid ? "ON" : "OFF");
     };
 
     document.getElementById("btn-debug").onclick = (e) => {
       engine.debug = !engine.debug;
-      e.target.textContent = "🟩 Hitbox Debug: " + (engine.debug ? "ON" : "OFF");
+      e.target.textContent = "Hitbox Debug: " + (engine.debug ? "ON" : "OFF");
     };
 
     const btnCamFollow = document.getElementById("btn-cam-follow");
     function syncCamFollowBtn() {
       if (!btnCamFollow) return;
       const active = engine.cameraFollowPlayer !== false;
-      btnCamFollow.innerHTML = `<span class="ico-blue">📷</span> Camera Follow Player: ${active ? "ON" : "OFF"}`;
+      btnCamFollow.textContent = `Camera Follow Player: ${active ? "ON" : "OFF"}`;
       btnCamFollow.classList.toggle("btn-primary", active);
     }
     syncCamFollowBtn();
     btnCamFollow.onclick = () => {
       engine.cameraFollowPlayer = !(engine.cameraFollowPlayer !== false);
-      localStorage.setItem("mini2d_cam_follow", String(engine.cameraFollowPlayer));
+      localStorage.setItem("light2d_cam_follow", String(engine.cameraFollowPlayer));
       syncCamFollowBtn();
     };
 
@@ -2019,30 +2421,30 @@
     function syncInfiniteWorldBtn() {
       if (!btnInfiniteWorld) return;
       const active = !!engine.infiniteWorld;
-      btnInfiniteWorld.innerHTML = `<span class="ico-blue">♾️</span> Kanvas Tidak Terbatas: ${active ? "ON" : "OFF"}`;
+      btnInfiniteWorld.textContent = `Kanvas Tidak Terbatas: ${active ? "ON" : "OFF"}`;
       btnInfiniteWorld.classList.toggle("btn-primary", active);
     }
     syncInfiniteWorldBtn();
     btnInfiniteWorld.onclick = () => {
       engine.infiniteWorld = !engine.infiniteWorld;
-      localStorage.setItem("mini2d_infinite_world", String(engine.infiniteWorld));
+      localStorage.setItem("light2d_infinite_world", String(engine.infiniteWorld));
       syncInfiniteWorldBtn();
     };
 
     document.getElementById("btn-save").onclick = () => {
-      localStorage.setItem("mini2d_project", JSON.stringify(engine.currentScene.toJSON()));
-      localStorage.setItem("mini2d_orientation", engine.orientation);
-      localStorage.setItem("mini2d_view_mode", engine.viewMode);
-      localStorage.setItem("mini2d_cam_follow", String(engine.cameraFollowPlayer !== false));
-      localStorage.setItem("mini2d_infinite_world", String(!!engine.infiniteWorld));
-      localStorage.setItem("mini2d_match_parent", String(!!engine.matchParent));
+      localStorage.setItem("light2d_project", JSON.stringify(engine.currentScene.toJSON()));
+      localStorage.setItem("light2d_orientation", engine.orientation);
+      localStorage.setItem("light2d_view_mode", engine.viewMode);
+      localStorage.setItem("light2d_cam_follow", String(engine.cameraFollowPlayer !== false));
+      localStorage.setItem("light2d_infinite_world", String(!!engine.infiniteWorld));
+      localStorage.setItem("light2d_match_parent", String(!!engine.matchParent));
       closeAllDrawers();
       alert("Project tersimpan!");
     };
 
     document.getElementById("btn-reset").onclick = () => {
       if (!confirm("Hapus semua objek dan kontrol UI?")) return;
-      localStorage.removeItem("mini2d_project");
+      localStorage.removeItem("light2d_project");
       const fresh = createDefaultScene();
       attachSceneUI(fresh);
       engine.loadScene(fresh);
@@ -2060,7 +2462,7 @@
       const aspectCss = isMatchParent ? "auto" : (isPortrait ? "9/16" : "16/9");
       const sceneJSON = JSON.stringify(engine.currentScene.toJSON(), null, 2);
       const inlineEngineCode = `/**
- * Mini2DEngine v0.9 - Lightweight HTML5 Canvas Game Engine + Manual UI Control Placement
+ * Light2DEngine v0.9 - Lightweight HTML5 Canvas Game Engine + Manual UI Control Placement
  * Fitur: Delta-Time Loop, Scene Manager, Entity System (Empty/Custom), Sprite Pixel/Image Data,
  * View Mode ("side-view" | "top-down"), Manual UI Placement (Button Left/Right/Jump & Joystick)
  * terhubung ke objek Player, Serialization (JSON/Export), Multi-Rotation, Pinch Zoom & Two-Finger Pan.
@@ -2360,9 +2762,7 @@ class Entity {
 
     ctx.strokeStyle = "rgba(148, 163, 184, 0.55)";
     ctx.lineWidth = 1 / zoom;
-    ctx.setLineDash([4 / zoom, 3 / zoom]);
     ctx.strokeRect(x, y, w, h);
-    ctx.setLineDash([]);
   }
 
   render(ctx, debug = false, isSelected = false, zoom = 1) {
@@ -2628,7 +3028,7 @@ class Scene {
   }
 }
 
-class Mini2DEngine {
+class Light2DEngine {
   constructor(canvasId, config = {}) {
     this.canvas = document.getElementById(canvasId);
     if (!this.canvas) {
@@ -2888,10 +3288,9 @@ class Mini2DEngine {
       this._drawGrid();
     } else {
       this.ctx.save();
-      this.ctx.strokeStyle = this.infiniteWorld ? "rgba(56, 189, 248, 0.28)" : "rgba(56, 189, 248, 0.25)";
+      this.ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
       this.ctx.lineWidth = 1 / this.zoom;
       if (this.infiniteWorld) {
-        this.ctx.setLineDash([8 / this.zoom, 6 / this.zoom]);
       }
       this.ctx.strokeRect(0, 0, this.worldWidth, this.worldHeight);
       this.ctx.restore();
@@ -2920,7 +3319,7 @@ class Mini2DEngine {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>${engine.currentScene.name} - Mini2D</title>
+  <title>${engine.currentScene.name} - Light2D</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { width: 100%; height: 100%; background: #060911; display: flex; justify-content: center; align-items: center; overflow: hidden; user-select: none; font-family: system-ui, -apple-system, sans-serif; }
@@ -2943,7 +3342,7 @@ ${inlineEngineCode}
   <script>
     const sceneData = ${sceneJSON};
     const scene = Scene.fromJSON(sceneData);
-    const engine = new Mini2DEngine("gameCanvas", {
+    const engine = new Light2DEngine("gameCanvas", {
       gravity: ${engine.gravity},
       bgColor: "${engine.bgColor}",
       orientation: "${isPortrait ? "portrait" : "landscape"}",
