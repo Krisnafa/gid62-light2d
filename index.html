@@ -1,0 +1,3043 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mini2D Studio - Manual UI Placement</title>
+  <style>
+    :root {
+      --bg-dark: #060911;
+      --bg-panel: rgba(17, 24, 39, 0.94);
+      --bg-card: #1f2937;
+      --border: #374151;
+      --accent: #38bdf8;
+      --ui-accent: #a855f7;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg-dark);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+      user-select: none;
+    }
+
+    /* TRUE FULLSCREEN CANVAS VIEWPORT */
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #0b1120;
+      touch-action: none;
+    }
+
+    /* FLOATING STATUS PILL (KIRI ATAS) */
+    .hud-pill {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 20;
+    }
+    .hud-pill strong { color: var(--accent); }
+
+    /* LAYER UI KONTROL MANUAL (TAMPIL DI EDIT MAUPUN PLAY) */
+    #uiOverlayLayer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 18;
+    }
+    .placed-ui {
+      position: fixed;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      user-select: none;
+      transition: transform 0.06s ease;
+    }
+    .placed-ui.edit-mode {
+      cursor: grab;
+      outline: 1.5px dashed rgba(168, 85, 247, 0.7);
+      outline-offset: 2px;
+    }
+    .placed-ui.edit-mode.selected {
+      outline: 2px solid #f43f5e;
+      outline-offset: 3px;
+      box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.25);
+    }
+    .placed-ui .ui-tag-badge {
+      position: absolute;
+      top: -16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #38bdf8;
+      color: #062235;
+      font-weight: 700;
+      font-size: 0.62rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+      display: none;
+    }
+    .placed-ui.edit-mode .ui-tag-badge {
+      display: block;
+    }
+
+    /* STYLE TOMBOL KIRI, KANAN, JUMP (FLAT BIRU MUDA) */
+    .ui-vbtn {
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      background: #38bdf8;
+      border: 2px solid #bae6fd;
+      color: #062235;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: none;
+    }
+    .ui-vbtn.jump {
+      border-radius: 999px;
+      background: #7dd3fc;
+      border-color: #e0f2fe;
+      color: #052033;
+      letter-spacing: 0.04em;
+    }
+    .placed-ui.pressed .ui-vbtn {
+      background: #0284c7;
+      border-color: #e0f2fe;
+      color: #f0f9ff;
+      transform: scale(0.95);
+    }
+
+    /* STYLE JOYSTICK ANALOG (FLAT BIRU MUDA) */
+    .ui-joy-base {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.24);
+      border: 2px solid #38bdf8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: none;
+    }
+    .ui-joy-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 42%;
+      height: 42%;
+      margin-left: -21%;
+      margin-top: -21%;
+      border-radius: 999px;
+      background: #7dd3fc;
+      border: 2px solid #e0f2fe;
+      pointer-events: none;
+      transform: translate3d(0px, 0px, 0);
+      will-change: transform;
+      box-shadow: none;
+    }
+
+    /* SIDE DOCK MENU (SISI KANAN) */
+    .side-dock {
+      position: fixed;
+      top: 50%;
+      right: 10px;
+      transform: translateY(-50%);
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 30;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+    .dock-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid transparent;
+      color: var(--text);
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: 0.15s;
+    }
+    .dock-btn:hover, .dock-btn.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.18);
+    }
+    .dock-btn.play { background: #15803d; }
+    .dock-btn.stop { background: #b91c1c; display: none; }
+    .dock-ico {
+      color: #7dd3fc;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dock-btn.play .dock-ico,
+    .dock-btn.stop .dock-ico {
+      color: #e0f2fe;
+    }
+    .dock-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 4px;
+    }
+
+    /* FLOATING DRAWER PANEL */
+    .drawer {
+      position: fixed;
+      top: 12px;
+      right: 68px;
+      bottom: 12px;
+      width: 274px;
+      max-width: calc(100vw - 80px);
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      z-index: 25;
+      box-shadow: -8px 0 24px rgba(0,0,0,0.5);
+    }
+    .drawer.open { display: flex; }
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1rem;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    /* CONTROLS INSIDE DRAWER */
+    .btn {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-center { justify-content: center; text-align: center; }
+    .btn-danger { color: #fca5a5; border-color: #7f1d1d; }
+    .btn-primary { background: #0369a1; border-color: var(--accent); }
+    .btn-ui { background: rgba(88, 28, 135, 0.45); border-color: var(--ui-accent); }
+    .ico-blue {
+      color: #7dd3fc;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .list-item {
+      padding: 7px 9px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid transparent;
+    }
+    .list-item.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.15);
+    }
+
+    /* FORM INPUTS */
+    .form-group { display: flex; flex-direction: column; gap: 3px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    label { font-size: 0.72rem; color: var(--muted); }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+    }
+    input[type="color"] {
+      width: 100%;
+      height: 32px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      margin-top: 2px;
+    }
+    .section-divider {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #7dd3fc;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 4px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* SPRITE PREVIEW & MODAL */
+    .sprite-preview-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px;
+    }
+    .sprite-thumb {
+      width: 36px;
+      height: 36px;
+      border-radius: 5px;
+      background: repeating-conic-gradient(#1f2937 0% 25%, #0f172a 0% 50%) 50% / 10px 10px;
+      border: 1px solid var(--border);
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #111827;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 640px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 92dvh;
+      overflow-y: auto;
+    }
+    .sprite-modal {
+      max-width: 420px;
+    }
+    .sprite-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .sprite-canvas-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #030712;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    #spriteCanvas {
+      width: 256px;
+      height: 256px;
+      max-width: 100%;
+      aspect-ratio: 1 / 1;
+      background: repeating-conic-gradient(#1e293b 0% 25%, #0f172a 0% 50%) 50% / 16px 16px;
+      border: 1px solid var(--accent);
+      border-radius: 4px;
+      image-rendering: pixelated;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    textarea {
+      width: 100%;
+      height: 240px;
+      background: #030712;
+      color: #38bdf8;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 0.76rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- FLOATING STATUS HUD -->
+  <div class="hud-pill">
+    <strong>⚡ Mini2D</strong>
+    <span id="mode-text">EDIT</span>
+    <span id="view-badge" style="color:#7dd3fc">SIDE</span>
+    <span id="fps-text" style="color:var(--muted)">60 FPS</span>
+  </div>
+
+  <!-- FULLSCREEN CANVAS WORKSPACE -->
+  <div id="viewport">
+    <canvas id="editorCanvas"></canvas>
+  </div>
+
+  <!-- LAYER KONTROL UI MANUAL (DRAG & POSISIKAN SENDIRI DI LAYAR) -->
+  <div id="uiOverlayLayer"></div>
+
+  <!-- SIDE DOCK MENU (SISI KANAN) -->
+  <nav class="side-dock" aria-label="Editor Menu">
+    <button class="dock-btn play" id="btn-play" title="Play Test"><span class="dock-ico">▶</span></button>
+    <button class="dock-btn stop" id="btn-stop" title="Stop Test"><span class="dock-ico">⏹</span></button>
+    <div class="dock-sep"></div>
+    <button class="dock-btn" data-drawer="drawer-add" title="Tambah Objek & UI Kontrol"><span class="dock-ico">➕</span></button>
+    <button class="dock-btn" data-drawer="drawer-layers" title="Daftar Objek & UI"><span class="dock-ico">📑</span></button>
+    <button class="dock-btn" data-drawer="drawer-inspector" title="Properti Objek / UI"><span class="dock-ico">🎛️</span></button>
+    <button class="dock-btn" id="btn-open-sprite" title="Kanvas Pembuat Sprite"><span class="dock-ico">🎨</span></button>
+    <div class="dock-sep"></div>
+    <button class="dock-btn" data-drawer="drawer-settings" title="Pengaturan & Export"><span class="dock-ico">⚙️</span></button>
+  </nav>
+
+  <!-- DRAWER 1: TAMBAH OBJEK & KOMPONEN UI -->
+  <aside class="drawer" id="drawer-add">
+    <div class="drawer-header">
+      <span><span class="ico-blue">➕</span> Tambah Komponen</span>
+      <button class="close-btn" onclick="closeAllDrawers()">✕</button>
+    </div>
+    <div class="list-stack">
+      <button class="btn" onclick="addEmptyObject()">
+        <span class="dot" style="background:#38bdf8"></span>Empty Object (Game)
+      </button>
+      <p style="font-size:0.71rem; color:var(--muted); line-height:1.35;">
+        Objek kosong di scene (atur jadi <b>Player</b>, platform, atau sprite di Properti).
+      </p>
+
+      <div class="section-divider">🎮 Komponen UI Kontrol (Manual)</div>
+      <p style="font-size:0.71rem; color:var(--muted); line-height:1.35;">
+        Tambahkan kontrol secara manual lalu seret langsung di layar untuk menyesuaikan posisinya.
+      </p>
+      <button class="btn btn-ui" onclick="addManualUIControl('btn-left')">
+        ◀ Tombol Kiri (Side View)
+      </button>
+      <button class="btn btn-ui" onclick="addManualUIControl('btn-right')">
+        ▶ Tombol Kanan (Side View)
+      </button>
+      <button class="btn btn-ui" onclick="addManualUIControl('btn-jump')">
+        ⏫ Tombol Jump (Side View)
+      </button>
+      <button class="btn btn-ui" onclick="addManualUIControl('joystick')">
+        🕹️ Analog Joystick (Top-Down / Side)
+      </button>
+    </div>
+  </aside>
+
+  <!-- DRAWER 2: LAYERS / HIERARCHY -->
+  <aside class="drawer" id="drawer-layers">
+    <div class="drawer-header">
+      <span><span class="ico-blue">📑</span> Layers (<span id="ent-count">0</span>)</span>
+      <button class="close-btn" onclick="closeAllDrawers()">✕</button>
+    </div>
+    <div style="font-size:0.7rem; color:var(--muted); font-weight:700;">OBJEK SCENE</div>
+    <div class="list-stack" id="hierarchy-list"></div>
+
+    <div class="section-divider">UI KONTROL (<span id="ui-count">0</span>)</div>
+    <div class="list-stack" id="ui-hierarchy-list"></div>
+  </aside>
+
+  <!-- DRAWER 3: INSPECTOR (ENTITY & UI CONTROL) -->
+  <aside class="drawer" id="drawer-inspector">
+    <div class="drawer-header">
+      <span><span class="ico-blue">🎛️</span> Properti</span>
+      <button class="close-btn" onclick="closeAllDrawers()">✕</button>
+    </div>
+
+    <div id="inspector-empty" style="font-size:0.78rem; color:var(--muted);">
+      Pilih objek game atau komponen UI di layar untuk mengatur properti.
+    </div>
+
+    <!-- FORM OBJEK GAME -->
+    <div id="inspector-form" style="display:none; flex-direction:column; gap:8px;">
+      <div class="form-group">
+        <label>Nama</label>
+        <input type="text" id="prop-name" />
+      </div>
+      <div class="form-group">
+        <label>Sprite Objek</label>
+        <div class="sprite-preview-box">
+          <img id="prop-sprite-thumb" class="sprite-thumb" alt="Sprite" style="display:none;" />
+          <span id="prop-sprite-status" style="font-size:0.72rem; color:var(--muted); flex:1;">Tanpa sprite</span>
+          <button type="button" class="btn" style="padding:5px 7px;" onclick="openSpriteCreator(true)"><span class="ico-blue">🎨</span> Edit</button>
+          <button type="button" class="btn btn-danger" style="padding:5px 7px;" id="btn-clear-sprite" title="Hapus Sprite">✕</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Tag</label>
+          <input type="text" id="prop-tag" />
+        </div>
+        <div class="form-group">
+          <label>Warna</label>
+          <input type="color" id="prop-color" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>X</label><input type="number" id="prop-x" /></div>
+        <div class="form-group"><label>Y</label><input type="number" id="prop-y" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Lebar</label><input type="number" id="prop-w" min="4" /></div>
+        <div class="form-group"><label>Tinggi</label><input type="number" id="prop-h" min="4" /></div>
+      </div>
+      <div class="form-group">
+        <label>Rotasi (<span id="rot-label">0°</span>)</label>
+        <div class="form-row">
+          <input type="number" id="prop-rotation" step="1" />
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="btn btn-center" style="flex:1;padding:4px;" onclick="rotateSelectedBy(-15)">↺15°</button>
+            <button type="button" class="btn btn-center" style="flex:1;padding:4px;" onclick="rotateSelectedBy(15)">↻15°</button>
+            <button type="button" class="btn btn-center" style="flex:1;padding:4px;" onclick="setSelectedRotation(0)">0°</button>
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Behavior</label>
+        <select id="prop-behavior">
+          <option value="none">None (Diam)</option>
+          <option value="player">Player</option>
+          <option value="coin">Coin</option>
+          <option value="patrol">Patrol (Gerak)</option>
+          <option value="obstacle">Obstacle (Rintangan)</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Speed</label><input type="number" id="prop-speed" /></div>
+        <div class="form-group"><label>Jump</label><input type="number" id="prop-jump" /></div>
+      </div>
+      <label class="check-row"><input type="checkbox" id="prop-static" /> Static (Diam/Solid)</label>
+      <label class="check-row"><input type="checkbox" id="prop-gravity" /> Use Gravity</label>
+      <label class="check-row"><input type="checkbox" id="prop-trigger" /> Is Trigger (Sensor)</label>
+      <div class="form-row" style="margin-top:6px;">
+        <button class="btn btn-center" id="btn-duplicate"><span class="ico-blue">📄</span> Duplikat</button>
+        <button class="btn btn-center btn-danger" id="btn-delete"><span class="ico-blue">🗑</span> Hapus</button>
+      </div>
+    </div>
+
+    <!-- FORM KOMPONEN UI KONTROL MANUAL -->
+    <div id="ui-inspector-form" style="display:none; flex-direction:column; gap:8px;">
+      <div class="form-group">
+        <label>Tipe Komponen UI</label>
+        <select id="ui-prop-type">
+          <option value="btn-left">Tombol Kiri (Left)</option>
+          <option value="btn-right">Tombol Kanan (Right)</option>
+          <option value="btn-jump">Tombol Jump</option>
+          <option value="joystick">Analog Joystick</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Label Teks (untuk Tombol)</label>
+        <input type="text" id="ui-prop-label" />
+      </div>
+      <div class="form-group">
+        <label>Hubungkan ke Objek Player</label>
+        <select id="ui-prop-target"></select>
+        <span style="font-size:0.68rem; color:var(--muted);">
+          Kontrol ini hanya aktif jika ada objek dengan behavior <b>Player</b> yang terhubung.
+        </span>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Posisi X (px)</label><input type="number" id="ui-prop-x" /></div>
+        <div class="form-group"><label>Posisi Y (px)</label><input type="number" id="ui-prop-y" /></div>
+      </div>
+      <div class="form-group">
+        <label>Ukuran Tombol / Diameter Joystick (px)</label>
+        <input type="number" id="ui-prop-size" min="36" max="220" />
+      </div>
+      <button type="button" class="btn btn-center btn-danger" id="btn-ui-delete" style="margin-top:6px;">
+        <span class="ico-blue">🗑</span> Hapus Komponen UI
+      </button>
+    </div>
+  </aside>
+
+  <!-- DRAWER 4: SETTINGS, SAVE & EXPORT -->
+  <aside class="drawer" id="drawer-settings">
+    <div class="drawer-header">
+      <span><span class="ico-blue">⚙️</span> Menu & Project</span>
+      <button class="close-btn" onclick="closeAllDrawers()">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Mode Fisika & Gerak Player</label>
+      <div class="form-row">
+        <button type="button" class="btn btn-center btn-primary" id="btn-view-side">↔ Side View</button>
+        <button type="button" class="btn btn-center" id="btn-view-topdown">🕹 Top-Down</button>
+      </div>
+      <span style="font-size:0.69rem; color:var(--muted); line-height:1.35;">
+        Side View: gerak horizontal + gravitasi & jump. Top-Down: gerak 360° tanpa gravitasi. Tombol/Joystick ditambahkan manual lewat menu ➕.
+      </span>
+    </div>
+    <div class="form-group">
+      <label>Kamera & Batas Area Play</label>
+      <button type="button" class="btn btn-center btn-primary" id="btn-cam-follow"><span class="ico-blue">📷</span> Camera Follow Player: ON</button>
+      <button type="button" class="btn btn-center" id="btn-infinite-world" style="margin-top:6px;"><span class="ico-blue">♾️</span> Kanvas Tidak Terbatas: OFF</button>
+      <span style="font-size:0.69rem; color:var(--muted); line-height:1.35;">
+        Aktifkan agar player bisa menjelajah melampaui batas stage awal dan menjangkau objek di luar frame kanvas.
+      </span>
+    </div>
+    <div class="form-group">
+      <label>Ukuran & Orientasi Frame Kanvas (<span id="stage-size-label">800×450</span>)</label>
+      <button type="button" class="btn btn-center" id="btn-match-parent" style="margin-bottom:6px;"><span class="ico-blue">📐</span> Match Parent (Sesuai Layar): OFF</button>
+      <div class="form-row" id="orient-buttons-row">
+        <button type="button" class="btn btn-center btn-primary" id="btn-orient-landscape">📱 Landscape</button>
+        <button type="button" class="btn btn-center" id="btn-orient-portrait">📲 Portrait</button>
+      </div>
+    </div>
+    <div class="list-stack">
+      <button class="btn" id="btn-reset-zoom"><span class="ico-blue">🔍</span> Reset & Tengah Kamera</button>
+      <button class="btn" id="btn-snap"><span class="ico-blue">🧲</span> Snap Grid: ON</button>
+      <button class="btn" id="btn-debug"><span class="ico-blue">🟩</span> Hitbox Debug: OFF</button>
+      <button class="btn" id="btn-save"><span class="ico-blue">💾</span> Simpan Project</button>
+      <button class="btn btn-primary" id="btn-export"><span class="ico-blue">📦</span> Export ke HTML</button>
+      <button class="btn btn-danger" id="btn-reset"><span class="ico-blue">🗑️</span> Kosongkan Scene</button>
+    </div>
+  </aside>
+
+  <!-- MODAL KANVAS PEMBUAT SPRITE -->
+  <div class="modal-backdrop" id="sprite-modal">
+    <div class="modal sprite-modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="color:var(--accent);"><span class="ico-blue">🎨</span> Kanvas Pembuat Sprite</strong>
+        <button class="close-btn" onclick="closeSpriteModal()">✕</button>
+      </div>
+      <div class="sprite-toolbar">
+        <div class="form-group" style="flex:1; min-width:90px;">
+          <label>Grid</label>
+          <select id="sprite-grid-size">
+            <option value="8">8×8</option>
+            <option value="16" selected>16×16</option>
+            <option value="24">24×24</option>
+            <option value="32">32×32</option>
+          </select>
+        </div>
+        <div class="form-group" style="width:68px;">
+          <label>Warna</label>
+          <input type="color" id="sprite-color" value="#38bdf8" style="height:30px; padding:2px;" />
+        </div>
+        <button type="button" class="btn btn-center" id="btn-sprite-pen" style="margin-top:14px;">✏️ Kuas</button>
+        <button type="button" class="btn btn-center" id="btn-sprite-eraser" style="margin-top:14px;">🧹 Hapus</button>
+      </div>
+      <div class="sprite-canvas-wrap">
+        <canvas id="spriteCanvas" width="256" height="256"></canvas>
+      </div>
+      <div class="form-row">
+        <button type="button" class="btn btn-center btn-danger" id="btn-sprite-clear">🗑 Bersihkan</button>
+        <button type="button" class="btn btn-center btn-primary" id="btn-sprite-apply">✔ Terapkan ke Objek</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EXPORT CODE -->
+  <div class="modal-backdrop" id="export-modal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="color:var(--accent);">Export Game HTML</strong>
+        <button class="close-btn" onclick="closeExportModal()">✕</button>
+      </div>
+      <textarea id="export-code" readonly></textarea>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn" onclick="copyExportCode()">📋 Copy</button>
+        <button class="btn btn-primary" onclick="downloadExportFile()">⬇ Download HTML</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script>
+    const savedOrientation = localStorage.getItem("mini2d_orientation") || "landscape";
+    const savedViewMode = localStorage.getItem("mini2d_view_mode") || "side-view";
+
+    const savedCamFollow = localStorage.getItem("mini2d_cam_follow");
+    const initialCamFollow = savedCamFollow === null ? true : savedCamFollow === "true";
+
+    const savedInfiniteWorld = localStorage.getItem("mini2d_infinite_world") === "true";
+    const savedMatchParent = localStorage.getItem("mini2d_match_parent") === "true";
+
+    const engine = new Mini2DEngine("editorCanvas", {
+      gravity: 1100,
+      bgColor: "#0b1120",
+      orientation: savedOrientation,
+      viewMode: savedViewMode,
+      infiniteWorld: savedInfiniteWorld,
+      matchParent: savedMatchParent,
+      mode: "edit",
+      gridSize: 20,
+      showGrid: true,
+      debug: false,
+      fullscreen: true
+    });
+    engine.cameraFollowPlayer = initialCamFollow;
+    engine.infiniteWorld = savedInfiniteWorld;
+    engine.matchParent = savedMatchParent;
+
+    let snapToGrid = true;
+    let savedSnapshot = null;
+
+    // ==========================================
+    // DRAWER NAVIGATION LOGIC
+    // ==========================================
+    const dockButtons = document.querySelectorAll(".dock-btn[data-drawer]");
+    const drawers = document.querySelectorAll(".drawer");
+
+    function openDrawer(drawerId) {
+      drawers.forEach((d) => {
+        if (d.id === drawerId) d.classList.toggle("open");
+        else d.classList.remove("open");
+      });
+      dockButtons.forEach((b) => {
+        if (!b.dataset.drawer) return;
+        const target = document.getElementById(b.dataset.drawer);
+        b.classList.toggle("active", target && target.classList.contains("open"));
+      });
+    }
+
+    function closeAllDrawers() {
+      drawers.forEach((d) => d.classList.remove("open"));
+      dockButtons.forEach((b) => b.classList.remove("active"));
+    }
+
+    dockButtons.forEach((btn) => {
+      btn.addEventListener("click", () => openDrawer(btn.dataset.drawer));
+    });
+
+    // ==========================================
+    // VIEW MODE (SIDE-VIEW / TOP-DOWN FISIKA PLAYER)
+    // ==========================================
+    const viewBadge = document.getElementById("view-badge");
+    const btnViewSide = document.getElementById("btn-view-side");
+    const btnViewTopDown = document.getElementById("btn-view-topdown");
+
+    function applyViewMode(mode) {
+      engine.setViewMode(mode);
+      localStorage.setItem("mini2d_view_mode", engine.viewMode);
+      const isTopDown = engine.viewMode === "top-down";
+      viewBadge.textContent = isTopDown ? "TOP-DOWN" : "SIDE";
+      btnViewSide.classList.toggle("btn-primary", !isTopDown);
+      btnViewTopDown.classList.toggle("btn-primary", isTopDown);
+    }
+
+    btnViewSide.onclick = () => applyViewMode("side-view");
+    btnViewTopDown.onclick = () => applyViewMode("top-down");
+
+    // ==========================================
+    // MANUAL UI CONTROL PLACEMENT & PLAYER BINDING
+    // ==========================================
+    const uiOverlayLayer = document.getElementById("uiOverlayLayer");
+
+    function getPlayerEntities() {
+      if (!engine.currentScene) return [];
+      return engine.currentScene.entities.filter((e) => e.behavior === "player");
+    }
+
+    function hasValidBoundPlayer(ctrl) {
+      const players = getPlayerEntities();
+      if (players.length === 0) return false;
+      if (!ctrl.targetPlayerId || ctrl.targetPlayerId === "auto") return true;
+      return players.some((p) => p.id === ctrl.targetPlayerId);
+    }
+
+    function resetAllVirtualInputs() {
+      engine.input.touch.left = false;
+      engine.input.touch.right = false;
+      engine.input.touch.jump = false;
+      engine.input.resetJoystick();
+      document.querySelectorAll(".placed-ui").forEach((el) => {
+        el.classList.remove("pressed");
+        const knob = el.querySelector(".ui-joy-knob");
+        if (knob) knob.style.transform = "translate(0px, 0px)";
+      });
+    }
+
+    function getSelectedUIControl() {
+      if (!engine.currentScene || !engine.selectedUIId) return null;
+      return engine.currentScene.uiControls.find((c) => c.id === engine.selectedUIId) || null;
+    }
+
+    function selectUIControl(id) {
+      engine.selectedUIId = id;
+      if (id) engine.selectedEntityId = null;
+      renderPlacedUIControls();
+      renderHierarchy();
+      syncInspectorValues();
+    }
+
+    function addManualUIControl(type) {
+      if (engine.mode !== "edit") return;
+      const players = getPlayerEntities();
+      const defaultTarget = players.length > 0 ? players[0].id : "auto";
+      const isJoy = type === "joystick";
+      const size = isJoy ? 116 : (type === "btn-jump" ? 68 : 60);
+
+      if (isJoy) {
+        applyViewMode("top-down");
+        players.forEach((p) => {
+          p.useGravity = false;
+        });
+      }
+
+      // Posisi awal di tengah layar, bebas digeser manual oleh user
+      const startX = Math.round(window.innerWidth / 2 - size / 2);
+      const startY = Math.round(window.innerHeight / 2 - size / 2);
+
+      const ctrl = engine.currentScene.addUIControl({
+        type,
+        x: startX,
+        y: startY,
+        size,
+        targetPlayerId: defaultTarget
+      });
+
+      selectUIControl(ctrl.id);
+      closeAllDrawers();
+    }
+
+    function renderPlacedUIControls() {
+      uiOverlayLayer.innerHTML = "";
+      if (!engine.currentScene) return;
+
+      const isEdit = engine.mode === "edit";
+      const players = getPlayerEntities();
+
+      engine.currentScene.uiControls.forEach((ctrl) => {
+        // Saat mode PLAY, kontrol hanya muncul jika ada objek dengan behavior "player" yang valid
+        if (!isEdit && !hasValidBoundPlayer(ctrl)) {
+          return;
+        }
+
+        const wrap = document.createElement("div");
+        wrap.className = "placed-ui" + (isEdit ? " edit-mode" : "") + (isEdit && ctrl.id === engine.selectedUIId ? " selected" : "");
+        wrap.style.left = ctrl.x + "px";
+        wrap.style.top = ctrl.y + "px";
+        wrap.style.width = ctrl.size + "px";
+        wrap.style.height = ctrl.size + "px";
+
+        const boundPlayer = players.find((p) => p.id === ctrl.targetPlayerId) || players[0];
+        const badgeText = boundPlayer ? `→ ${boundPlayer.name}` : "⚠ No Player";
+        const badge = document.createElement("span");
+        badge.className = "ui-tag-badge";
+        badge.textContent = badgeText;
+        wrap.appendChild(badge);
+
+        if (ctrl.type === "joystick") {
+          const base = document.createElement("div");
+          base.className = "ui-joy-base";
+          const knob = document.createElement("div");
+          knob.className = "ui-joy-knob";
+          base.appendChild(knob);
+          wrap.appendChild(base);
+        } else {
+          const btn = document.createElement("div");
+          btn.className = "ui-vbtn" + (ctrl.type === "btn-jump" ? " jump" : "");
+          btn.style.fontSize = Math.max(12, Math.round(ctrl.size * (ctrl.type === "btn-jump" ? 0.21 : 0.34))) + "px";
+          btn.textContent = ctrl.label;
+          wrap.appendChild(btn);
+        }
+
+        if (isEdit) {
+          // MODE EDIT: Drag (1 jari) & Pinch Resize (2 jari) untuk mengatur letak & ukuran kontrol UI
+          const uiPointers = new Map();
+          let dragging = false;
+          let offsetX = 0;
+          let offsetY = 0;
+          let pinchStart = null;
+
+          const getPinchInfo = () => {
+            const pts = Array.from(uiPointers.values());
+            if (pts.length < 2) return null;
+            return {
+              dist: Math.max(1, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
+              midX: (pts[0].x + pts[1].x) * 0.5,
+              midY: (pts[0].y + pts[1].y) * 0.5
+            };
+          };
+
+          const applyUIPlacement = (nx, ny, nSize) => {
+            const clampedSize = Math.max(36, Math.min(220, Math.round(nSize)));
+            const maxX = Math.max(0, window.innerWidth - clampedSize);
+            const maxY = Math.max(0, window.innerHeight - clampedSize);
+            let finalX = Math.max(0, Math.min(maxX, nx));
+            let finalY = Math.max(0, Math.min(maxY, ny));
+            if (snapToGrid) {
+              finalX = Math.round(finalX / 10) * 10;
+              finalY = Math.round(finalY / 10) * 10;
+            }
+            ctrl.size = clampedSize;
+            ctrl.x = Math.round(finalX);
+            ctrl.y = Math.round(finalY);
+            wrap.style.width = ctrl.size + "px";
+            wrap.style.height = ctrl.size + "px";
+            wrap.style.left = ctrl.x + "px";
+            wrap.style.top = ctrl.y + "px";
+            const btnEl = wrap.querySelector(".ui-vbtn");
+            if (btnEl) {
+              btnEl.style.fontSize = Math.max(12, Math.round(ctrl.size * (ctrl.type === "btn-jump" ? 0.21 : 0.34))) + "px";
+            }
+            syncInspectorValues();
+          };
+
+          const onWindowPointerMove = (e) => {
+            if (!uiPointers.has(e.pointerId)) return;
+            e.preventDefault();
+            uiPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            if (uiPointers.size >= 2) {
+              const info = getPinchInfo();
+              if (!info) return;
+              if (!pinchStart) {
+                pinchStart = {
+                  dist: info.dist,
+                  size: ctrl.size,
+                  centerX: ctrl.x + ctrl.size * 0.5,
+                  centerY: ctrl.y + ctrl.size * 0.5
+                };
+                return;
+              }
+              const nextSize = pinchStart.size * (info.dist / pinchStart.dist);
+              const nextX = pinchStart.centerX - nextSize * 0.5;
+              const nextY = pinchStart.centerY - nextSize * 0.5;
+              applyUIPlacement(nextX, nextY, nextSize);
+              return;
+            }
+
+            if (!dragging) return;
+            applyUIPlacement(e.clientX - offsetX, e.clientY - offsetY, ctrl.size);
+          };
+
+          const onWindowPointerEnd = (e) => {
+            if (!e || e.pointerId === undefined || !uiPointers.has(e.pointerId)) return;
+            uiPointers.delete(e.pointerId);
+            if (uiPointers.size < 2) {
+              pinchStart = null;
+            }
+            if (uiPointers.size === 1) {
+              const rem = Array.from(uiPointers.values())[0];
+              dragging = true;
+              offsetX = rem.x - ctrl.x;
+              offsetY = rem.y - ctrl.y;
+            } else if (uiPointers.size === 0) {
+              dragging = false;
+              window.removeEventListener("pointermove", onWindowPointerMove);
+              window.removeEventListener("pointerup", onWindowPointerEnd);
+              window.removeEventListener("pointercancel", onWindowPointerEnd);
+            }
+          };
+
+          wrap.addEventListener("pointerdown", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (engine.selectedUIId !== ctrl.id) {
+              engine.selectedUIId = ctrl.id;
+              engine.selectedEntityId = null;
+              document.querySelectorAll(".placed-ui.edit-mode").forEach((el) => {
+                el.classList.toggle("selected", el === wrap);
+              });
+              renderHierarchy();
+              syncInspectorValues();
+            }
+
+            uiPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            window.removeEventListener("pointermove", onWindowPointerMove);
+            window.removeEventListener("pointerup", onWindowPointerEnd);
+            window.removeEventListener("pointercancel", onWindowPointerEnd);
+            window.addEventListener("pointermove", onWindowPointerMove, { passive: false });
+            window.addEventListener("pointerup", onWindowPointerEnd);
+            window.addEventListener("pointercancel", onWindowPointerEnd);
+
+            if (uiPointers.size >= 2) {
+              dragging = false;
+              const info = getPinchInfo();
+              if (info) {
+                pinchStart = {
+                  dist: info.dist,
+                  size: ctrl.size,
+                  centerX: ctrl.x + ctrl.size * 0.5,
+                  centerY: ctrl.y + ctrl.size * 0.5
+                };
+              }
+            } else {
+              pinchStart = null;
+              dragging = true;
+              offsetX = e.clientX - ctrl.x;
+              offsetY = e.clientY - ctrl.y;
+            }
+          });
+        } else {
+          // MODE PLAY: Eksekusi input kontrol ke Player
+          if (ctrl.type === "joystick") {
+            const knob = wrap.querySelector(".ui-joy-knob");
+            let joyPointerId = null;
+
+            const updateJoy = (cx, cy) => {
+              const rect = wrap.getBoundingClientRect();
+              const centerX = rect.left + rect.width * 0.5;
+              const centerY = rect.top + rect.height * 0.5;
+              const maxRadius = Math.max(12, (rect.width - knob.offsetWidth) * 0.5);
+
+              let dx = cx - centerX;
+              let dy = cy - centerY;
+              const dist = Math.hypot(dx, dy);
+              if (dist > maxRadius && dist > 0) {
+                dx = (dx / dist) * maxRadius;
+                dy = (dy / dist) * maxRadius;
+              }
+
+              knob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+              engine.input.setJoystickVector(dx / maxRadius, dy / maxRadius);
+            };
+
+            wrap.addEventListener("pointerdown", (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              joyPointerId = e.pointerId;
+              if (wrap.setPointerCapture) {
+                try { wrap.setPointerCapture(e.pointerId); } catch (_) {}
+              }
+              updateJoy(e.clientX, e.clientY);
+            });
+
+            wrap.addEventListener("pointermove", (e) => {
+              if (e.pointerId !== joyPointerId) return;
+              e.preventDefault();
+              updateJoy(e.clientX, e.clientY);
+            });
+
+            const releaseJoy = (e) => {
+              if (joyPointerId !== null && e.pointerId !== undefined && e.pointerId !== joyPointerId) return;
+              if (joyPointerId !== null && wrap.releasePointerCapture) {
+                try { wrap.releasePointerCapture(joyPointerId); } catch (_) {}
+              }
+              joyPointerId = null;
+              engine.input.resetJoystick();
+              knob.style.transform = "translate3d(0px, 0px, 0)";
+            };
+            wrap.addEventListener("pointerup", releaseJoy);
+            wrap.addEventListener("pointercancel", releaseJoy);
+          } else {
+            const touchKey =
+              ctrl.type === "btn-left" ? "left" :
+              ctrl.type === "btn-right" ? "right" : "jump";
+
+            const press = (e) => {
+              e.preventDefault();
+              wrap.setPointerCapture(e.pointerId);
+              engine.input.touch[touchKey] = true;
+              wrap.classList.add("pressed");
+            };
+            const release = () => {
+              engine.input.touch[touchKey] = false;
+              wrap.classList.remove("pressed");
+            };
+            wrap.addEventListener("pointerdown", press);
+            wrap.addEventListener("pointerup", release);
+            wrap.addEventListener("pointercancel", release);
+          }
+        }
+
+        uiOverlayLayer.appendChild(wrap);
+      });
+    }
+
+    // ==========================================
+    // DEFAULT SCENE & INIT
+    // ==========================================
+    function createDefaultScene() {
+      return new Scene("Level1");
+    }
+
+    const fpsTextEl = document.getElementById("fps-text");
+    let lastHudString = "";
+
+    function updateHudStats() {
+      const nextStr = engine.fps + " FPS · " + Math.round(engine.zoom * 100) + "%";
+      if (nextStr !== lastHudString) {
+        fpsTextEl.textContent = nextStr;
+        lastHudString = nextStr;
+      }
+    }
+
+    engine.onStatsUpdate = () => updateHudStats();
+
+    function attachSceneUI(scene) {
+      scene.onRenderUI = null;
+    }
+
+    const rawSaved = localStorage.getItem("mini2d_project");
+    const initialScene = rawSaved ? Scene.fromJSON(JSON.parse(rawSaved)) : createDefaultScene();
+    attachSceneUI(initialScene);
+    engine.loadScene(initialScene);
+    applyViewMode(savedViewMode);
+    engine.start();
+
+    // ==========================================
+    // CANVAS PINCH ZOOM, PAN, DRAG, RESIZE & ROTATE
+    // ==========================================
+    let dragMode = null;
+    let dragOffset = { x: 0, y: 0 };
+    let panStart = { x: 0, y: 0 };
+
+    const activePointers = new Map();
+    let twoFingerState = null;
+
+    function getScreenCoords(e) {
+      const rect = engine.canvas.getBoundingClientRect();
+      return {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      };
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - engine.panX) / engine.zoom,
+        y: (sy - engine.panY) / engine.zoom
+      };
+    }
+
+    function getTwoFingerInfo() {
+      const pts = Array.from(activePointers.values());
+      if (pts.length < 2) return null;
+      const dx = pts[1].x - pts[0].x;
+      const dy = pts[1].y - pts[0].y;
+      const dist = Math.max(1, Math.hypot(dx, dy));
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+      return { dist, midX, midY, angle };
+    }
+
+    function normalizeAngle(deg) {
+      let a = deg % 360;
+      if (a > 180) a -= 360;
+      if (a <= -180) a += 360;
+      return Math.round(a * 10) / 10;
+    }
+
+    function worldToEntityLocal(ent, wx, wy) {
+      const c = ent.getCenter();
+      const rad = -ent.getRotationRad();
+      const dx = wx - c.x;
+      const dy = wy - c.y;
+      return {
+        x: dx * Math.cos(rad) - dy * Math.sin(rad),
+        y: dx * Math.sin(rad) + dy * Math.cos(rad)
+      };
+    }
+
+    function snap(val) {
+      return snapToGrid ? Math.round(val / engine.gridSize) * engine.gridSize : Math.round(val);
+    }
+
+    engine.canvas.addEventListener("pointerdown", (e) => {
+      if (engine.mode !== "edit") return;
+      const screenPos = getScreenCoords(e);
+      activePointers.set(e.pointerId, screenPos);
+
+      if (activePointers.size >= 2) {
+        dragMode = "two-finger";
+        const info = getTwoFingerInfo();
+        const selected = getSelectedEntity();
+        let rotatingSelected = false;
+
+        if (selected) {
+          for (const pt of activePointers.values()) {
+            const wp = screenToWorld(pt.x, pt.y);
+            if (selected.containsPoint(wp.x, wp.y)) {
+              rotatingSelected = true;
+              break;
+            }
+          }
+        }
+
+        if (info) {
+          twoFingerState = {
+            dist: info.dist,
+            midX: info.midX,
+            midY: info.midY,
+            angle: info.angle,
+            zoom: engine.zoom,
+            rotatingEntity: rotatingSelected,
+            startRot: selected ? selected.rotation : 0
+          };
+        }
+        return;
+      }
+
+      const worldPos = screenToWorld(screenPos.x, screenPos.y);
+      const selected = getSelectedEntity();
+      const hitRadius = Math.max(14, 18 / engine.zoom);
+
+      if (selected) {
+        const local = worldToEntityLocal(selected, worldPos.x, worldPos.y);
+        const handleDist = 26 / engine.zoom;
+
+        if (Math.hypot(local.x - 0, local.y - (-selected.h / 2 - handleDist)) <= hitRadius) {
+          dragMode = "rotate";
+          return;
+        }
+
+        if (Math.hypot(local.x - selected.w / 2, local.y - selected.h / 2) <= hitRadius) {
+          dragMode = "resize";
+          return;
+        }
+      }
+
+      const entities = engine.currentScene.entities;
+      let hit = null;
+      for (let i = entities.length - 1; i >= 0; i--) {
+        const ent = entities[i];
+        if (ent.containsPoint(worldPos.x, worldPos.y)) {
+          hit = ent;
+          break;
+        }
+      }
+
+      if (hit) {
+        selectEntity(hit.id);
+        dragMode = "move";
+        dragOffset.x = worldPos.x - hit.x;
+        dragOffset.y = worldPos.y - hit.y;
+      } else {
+        selectEntity(null);
+        selectUIControl(null);
+        dragMode = "pan";
+        panStart.x = screenPos.x - engine.panX;
+        panStart.y = screenPos.y - engine.panY;
+      }
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (engine.mode !== "edit") return;
+      const screenPos = getScreenCoords(e);
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, screenPos);
+      }
+
+      if (activePointers.size >= 2) {
+        const info = getTwoFingerInfo();
+        if (info) {
+          if (!twoFingerState) {
+            twoFingerState = {
+              dist: info.dist,
+              midX: info.midX,
+              midY: info.midY,
+              angle: info.angle,
+              zoom: engine.zoom,
+              rotatingEntity: false,
+              startRot: 0
+            };
+            return;
+          }
+
+          const selected = getSelectedEntity();
+          if (twoFingerState.rotatingEntity && selected) {
+            let deltaAngle = info.angle - twoFingerState.angle;
+            let nextRot = normalizeAngle(twoFingerState.startRot + deltaAngle);
+            if (snapToGrid) {
+              const nearest15 = Math.round(nextRot / 15) * 15;
+              if (Math.abs(nextRot - nearest15) <= 2) nextRot = nearest15;
+            }
+            selected.rotation = nextRot;
+            selected.markBoundsDirty();
+            syncInspectorValues();
+          } else {
+            const dx = info.midX - twoFingerState.midX;
+            const dy = info.midY - twoFingerState.midY;
+            engine.panBy(dx, dy);
+
+            const scaleFactor = info.dist / twoFingerState.dist;
+            engine.setZoom(twoFingerState.zoom * scaleFactor, info.midX, info.midY);
+
+            twoFingerState.midX = info.midX;
+            twoFingerState.midY = info.midY;
+            twoFingerState.dist = info.dist;
+            twoFingerState.zoom = engine.zoom;
+            updateHudStats();
+          }
+        }
+        return;
+      }
+
+      if (!dragMode || dragMode === "two-finger") return;
+
+      if (dragMode === "pan") {
+        engine.panX = screenPos.x - panStart.x;
+        engine.panY = screenPos.y - panStart.y;
+        return;
+      }
+
+      const ent = getSelectedEntity();
+      if (!ent) return;
+      const worldPos = screenToWorld(screenPos.x, screenPos.y);
+
+      if (dragMode === "move") {
+        ent.x = snap(worldPos.x - dragOffset.x);
+        ent.y = snap(worldPos.y - dragOffset.y);
+        ent._startX = ent.x;
+        ent._startY = ent.y;
+        ent.markBoundsDirty();
+      } else if (dragMode === "resize") {
+        const local = worldToEntityLocal(ent, worldPos.x, worldPos.y);
+        const c = ent.getCenter();
+        const newW = Math.max(10, snap(local.x * 2));
+        const newH = Math.max(10, snap(local.y * 2));
+        ent.w = newW;
+        ent.h = newH;
+        ent.x = Math.round(c.x - newW / 2);
+        ent.y = Math.round(c.y - newH / 2);
+        ent.markBoundsDirty();
+      } else if (dragMode === "rotate") {
+        const c = ent.getCenter();
+        let deg = (Math.atan2(worldPos.y - c.y, worldPos.x - c.x) * 180) / Math.PI + 90;
+        deg = normalizeAngle(deg);
+        if (snapToGrid) {
+          const nearest15 = Math.round(deg / 15) * 15;
+          if (Math.abs(deg - nearest15) <= 3) deg = nearest15;
+        }
+        ent.rotation = deg;
+        ent.markBoundsDirty();
+      }
+      syncInspectorValues();
+    });
+
+    function handlePointerEnd(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) {
+        twoFingerState = null;
+      }
+      if (activePointers.size === 0) {
+        dragMode = null;
+      }
+    }
+
+    window.addEventListener("pointerup", handlePointerEnd);
+    window.addEventListener("pointercancel", handlePointerEnd);
+
+    // ==========================================
+    // HIERARCHY & INSPECTOR SYNC
+    // ==========================================
+    function getSelectedEntity() {
+      if (!engine.currentScene || !engine.selectedEntityId) return null;
+      return engine.currentScene.entities.find((e) => e.id === engine.selectedEntityId) || null;
+    }
+
+    function selectEntity(id) {
+      engine.selectedEntityId = id;
+      if (id) engine.selectedUIId = null;
+      renderPlacedUIControls();
+      renderHierarchy();
+      updateHudStats();
+      syncInspectorValues();
+    }
+
+    function renderHierarchy() {
+      const list = document.getElementById("hierarchy-list");
+      const entities = engine.currentScene.entities;
+      document.getElementById("ent-count").textContent = entities.length;
+      list.innerHTML = "";
+
+      entities.forEach((ent) => {
+        const div = document.createElement("div");
+        div.className = "list-item" + (ent.id === engine.selectedEntityId ? " active" : "");
+        const badge = ent.spriteData
+          ? `<img src="${ent.spriteData}" style="width:14px;height:14px;object-fit:contain;image-rendering:pixelated;margin-right:6px;" />`
+          : `<span class="dot" style="background:${ent.color};margin-right:6px;"></span>`;
+        div.innerHTML = `
+          <span style="display:flex;align-items:center;">${badge}${ent.name}</span>
+          <span style="font-size:0.68rem;color:var(--muted)">${ent.behavior === "player" ? "PLAYER" : ent.tag}</span>
+        `;
+        div.onclick = () => {
+          selectEntity(ent.id);
+          openDrawer("drawer-inspector");
+        };
+        list.appendChild(div);
+      });
+
+      const uiList = document.getElementById("ui-hierarchy-list");
+      const uiControls = engine.currentScene.uiControls;
+      document.getElementById("ui-count").textContent = uiControls.length;
+      uiList.innerHTML = "";
+
+      uiControls.forEach((ctrl) => {
+        const div = document.createElement("div");
+        div.className = "list-item" + (ctrl.id === engine.selectedUIId ? " active" : "");
+        const icon = ctrl.type === "joystick" ? "🕹️" : "🎮";
+        div.innerHTML = `
+          <span style="display:flex;align-items:center;gap:6px;">${icon} ${ctrl.type}</span>
+          <span style="font-size:0.68rem;color:#7dd3fc">${ctrl.x},${ctrl.y}</span>
+        `;
+        div.onclick = () => {
+          selectUIControl(ctrl.id);
+          openDrawer("drawer-inspector");
+        };
+        uiList.appendChild(div);
+      });
+    }
+
+    const fields = {
+      name: document.getElementById("prop-name"),
+      tag: document.getElementById("prop-tag"),
+      color: document.getElementById("prop-color"),
+      x: document.getElementById("prop-x"),
+      y: document.getElementById("prop-y"),
+      w: document.getElementById("prop-w"),
+      h: document.getElementById("prop-h"),
+      rotation: document.getElementById("prop-rotation"),
+      behavior: document.getElementById("prop-behavior"),
+      speed: document.getElementById("prop-speed"),
+      jump: document.getElementById("prop-jump"),
+      isStatic: document.getElementById("prop-static"),
+      useGravity: document.getElementById("prop-gravity"),
+      isTrigger: document.getElementById("prop-trigger")
+    };
+
+    const uiFields = {
+      type: document.getElementById("ui-prop-type"),
+      label: document.getElementById("ui-prop-label"),
+      target: document.getElementById("ui-prop-target"),
+      x: document.getElementById("ui-prop-x"),
+      y: document.getElementById("ui-prop-y"),
+      size: document.getElementById("ui-prop-size")
+    };
+
+    function syncSpriteInspector(ent) {
+      const thumb = document.getElementById("prop-sprite-thumb");
+      const status = document.getElementById("prop-sprite-status");
+      const clearBtn = document.getElementById("btn-clear-sprite");
+      if (!ent || !ent.spriteData) {
+        thumb.style.display = "none";
+        thumb.removeAttribute("src");
+        status.textContent = "Tanpa sprite";
+        clearBtn.style.display = "none";
+      } else {
+        thumb.src = ent.spriteData;
+        thumb.style.display = "block";
+        status.textContent = "Sprite aktif";
+        clearBtn.style.display = "inline-flex";
+      }
+    }
+
+    function populatePlayerTargetOptions(selectedId) {
+      const players = getPlayerEntities();
+      uiFields.target.innerHTML = "";
+      if (players.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "-- Belum ada objek behavior Player --";
+        uiFields.target.appendChild(opt);
+        return;
+      }
+      players.forEach((p) => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = `${p.name} (${p.id})`;
+        uiFields.target.appendChild(opt);
+      });
+      if (players.some((p) => p.id === selectedId)) {
+        uiFields.target.value = selectedId;
+      } else {
+        uiFields.target.value = players[0].id;
+      }
+    }
+
+    function syncInspectorValues() {
+      const ent = getSelectedEntity();
+      const uiCtrl = getSelectedUIControl();
+      const emptyEl = document.getElementById("inspector-empty");
+      const formEl = document.getElementById("inspector-form");
+      const uiFormEl = document.getElementById("ui-inspector-form");
+
+      if (!ent && !uiCtrl) {
+        emptyEl.style.display = "block";
+        formEl.style.display = "none";
+        uiFormEl.style.display = "none";
+        syncSpriteInspector(null);
+        return;
+      }
+
+      emptyEl.style.display = "none";
+
+      if (uiCtrl) {
+        formEl.style.display = "none";
+        uiFormEl.style.display = "flex";
+        uiFields.type.value = uiCtrl.type;
+        uiFields.label.value = uiCtrl.label;
+        populatePlayerTargetOptions(uiCtrl.targetPlayerId);
+        uiFields.x.value = uiCtrl.x;
+        uiFields.y.value = uiCtrl.y;
+        uiFields.size.value = uiCtrl.size;
+        return;
+      }
+
+      uiFormEl.style.display = "none";
+      formEl.style.display = "flex";
+
+      fields.name.value = ent.name;
+      fields.tag.value = ent.tag;
+      fields.color.value = ent.color;
+      fields.x.value = ent.x;
+      fields.y.value = ent.y;
+      fields.w.value = ent.w;
+      fields.h.value = ent.h;
+      fields.rotation.value = ent.rotation;
+      document.getElementById("rot-label").textContent = ent.rotation + "°";
+      fields.behavior.value = ent.behavior;
+      fields.speed.value = ent.speed;
+      fields.jump.value = ent.jumpForce;
+      fields.isStatic.checked = ent.isStatic;
+      fields.useGravity.checked = ent.useGravity;
+      fields.isTrigger.checked = ent.isTrigger;
+      syncSpriteInspector(ent);
+    }
+
+    Object.entries(fields).forEach(([key, el]) => {
+      el.addEventListener("input", () => {
+        const ent = getSelectedEntity();
+        if (!ent) return;
+
+        if (key === "jump") ent.jumpForce = Number(el.value);
+        else if (el.type === "checkbox") ent[key] = el.checked;
+        else if (el.type === "number") ent[key] = Number(el.value);
+        else ent[key] = el.value;
+
+        if (key === "behavior" && ent.behavior === "player") {
+          const hasJoystick = engine.currentScene.uiControls.some((c) => c.type === "joystick");
+          if (hasJoystick) {
+            ent.useGravity = false;
+            fields.useGravity.checked = false;
+            applyViewMode("top-down");
+          }
+        }
+
+        ent._startX = ent.x;
+        ent._startY = ent.y;
+        ent.markBoundsDirty();
+        if (key === "rotation") {
+          document.getElementById("rot-label").textContent = ent.rotation + "°";
+        }
+        renderHierarchy();
+        renderPlacedUIControls();
+        updateHudStats();
+      });
+    });
+
+    Object.entries(uiFields).forEach(([key, el]) => {
+      el.addEventListener("input", () => {
+        const ctrl = getSelectedUIControl();
+        if (!ctrl) return;
+
+        if (key === "type") {
+          ctrl.type = el.value;
+          ctrl.label =
+            el.value === "btn-left" ? "◀" :
+            el.value === "btn-right" ? "▶" :
+            el.value === "btn-jump" ? "JUMP" : "JOYSTICK";
+          uiFields.label.value = ctrl.label;
+        } else if (key === "target") {
+          ctrl.targetPlayerId = el.value;
+        } else if (key === "x" || key === "y") {
+          ctrl[key] = Math.round(Number(el.value) || 0);
+        } else if (key === "size") {
+          ctrl.size = Math.max(36, Math.min(220, Math.round(Number(el.value) || 60)));
+        } else {
+          ctrl[key] = el.value;
+        }
+
+        renderPlacedUIControls();
+        renderHierarchy();
+      });
+    });
+
+    document.getElementById("btn-ui-delete").onclick = () => {
+      const ctrl = getSelectedUIControl();
+      if (!ctrl) return;
+      engine.currentScene.removeUIControl(ctrl.id);
+      selectUIControl(null);
+    };
+
+    document.getElementById("btn-clear-sprite").onclick = () => {
+      const ent = getSelectedEntity();
+      if (!ent) return;
+      ent.spriteData = null;
+      ent._spriteImg = null;
+      syncSpriteInspector(ent);
+      renderHierarchy();
+    };
+
+    function rotateSelectedBy(delta) {
+      const ent = getSelectedEntity();
+      if (!ent) return;
+      ent.rotation = normalizeAngle(ent.rotation + delta);
+      ent.markBoundsDirty();
+      syncInspectorValues();
+    }
+
+    function setSelectedRotation(deg) {
+      const ent = getSelectedEntity();
+      if (!ent) return;
+      ent.rotation = normalizeAngle(deg);
+      ent.markBoundsDirty();
+      syncInspectorValues();
+    }
+
+    // ==========================================
+    // ADD EMPTY OBJECT, DUPLICATE, DELETE
+    // ==========================================
+    function addEmptyObject() {
+      if (engine.mode !== "edit") return;
+      const count = engine.currentScene.entities.length + 1;
+      const centerX = snap(engine.worldWidth / 2 - 24);
+      const centerY = snap(engine.worldHeight / 2 - 24);
+      const ent = new Entity("Empty_" + count, centerX, centerY, 48, 48, {
+        color: "#38bdf8",
+        tag: "empty",
+        behavior: "none",
+        isStatic: false,
+        useGravity: false,
+        isTrigger: false
+      });
+
+      engine.currentScene.add(ent);
+      selectEntity(ent.id);
+      closeAllDrawers();
+    }
+
+    document.getElementById("btn-duplicate").onclick = () => {
+      const ent = getSelectedEntity();
+      if (!ent) return;
+      const copy = ent.clone();
+      copy.id = "ent_" + Math.random().toString(36).slice(2, 8);
+      copy.name = ent.name + "_copy";
+      copy.x += 20;
+      copy.y += 20;
+      copy._startX = copy.x;
+      copy._startY = copy.y;
+      engine.currentScene.add(copy);
+      selectEntity(copy.id);
+    };
+
+    document.getElementById("btn-delete").onclick = () => {
+      const ent = getSelectedEntity();
+      if (!ent) return;
+      engine.currentScene.remove(ent);
+      selectEntity(null);
+    };
+
+    // ==========================================
+    // KANVAS PEMBUAT SPRITE
+    // ==========================================
+    const spriteModal = document.getElementById("sprite-modal");
+    const spriteCanvas = document.getElementById("spriteCanvas");
+    const spriteCtx = spriteCanvas.getContext("2d");
+    const spriteGridSelect = document.getElementById("sprite-grid-size");
+    const spriteColorInput = document.getElementById("sprite-color");
+    const btnSpritePen = document.getElementById("btn-sprite-pen");
+    const btnSpriteEraser = document.getElementById("btn-sprite-eraser");
+
+    let spriteGridSize = 16;
+    let spriteTool = "pen";
+    let spriteMatrix = [];
+    let isDrawingSprite = false;
+
+    function createEmptyMatrix(size) {
+      return Array.from({ length: size }, () => Array(size).fill(null));
+    }
+
+    function setSpriteTool(tool) {
+      spriteTool = tool;
+      btnSpritePen.classList.toggle("btn-primary", tool === "pen");
+      btnSpriteEraser.classList.toggle("btn-primary", tool === "eraser");
+    }
+
+    function renderSpriteEditor() {
+      const pxSize = spriteCanvas.width / spriteGridSize;
+      spriteCtx.clearRect(0, 0, spriteCanvas.width, spriteCanvas.height);
+
+      for (let r = 0; r < spriteGridSize; r++) {
+        for (let c = 0; c < spriteGridSize; c++) {
+          const col = spriteMatrix[r][c];
+          if (col) {
+            spriteCtx.fillStyle = col;
+            spriteCtx.fillRect(c * pxSize, r * pxSize, pxSize, pxSize);
+          }
+        }
+      }
+
+      spriteCtx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+      spriteCtx.lineWidth = 1;
+      spriteCtx.beginPath();
+      for (let i = 1; i < spriteGridSize; i++) {
+        const pos = i * pxSize;
+        spriteCtx.moveTo(pos, 0);
+        spriteCtx.lineTo(pos, spriteCanvas.height);
+        spriteCtx.moveTo(0, pos);
+        spriteCtx.lineTo(spriteCanvas.width, pos);
+      }
+      spriteCtx.stroke();
+    }
+
+    function loadSpriteFromDataURL(dataUrl, targetSize) {
+      spriteGridSize = targetSize;
+      spriteGridSelect.value = String(targetSize);
+      spriteMatrix = createEmptyMatrix(targetSize);
+
+      if (!dataUrl) {
+        renderSpriteEditor();
+        return;
+      }
+
+      const img = new Image();
+      img.onload = () => {
+        const off = document.createElement("canvas");
+        off.width = targetSize;
+        off.height = targetSize;
+        const octx = off.getContext("2d");
+        octx.imageSmoothingEnabled = false;
+        octx.clearRect(0, 0, targetSize, targetSize);
+        octx.drawImage(img, 0, 0, targetSize, targetSize);
+        const data = octx.getImageData(0, 0, targetSize, targetSize).data;
+
+        for (let r = 0; r < targetSize; r++) {
+          for (let c = 0; c < targetSize; c++) {
+            const idx = (r * targetSize + c) * 4;
+            const a = data[idx + 3];
+            if (a > 20) {
+              const hex =
+                "#" +
+                [data[idx], data[idx + 1], data[idx + 2]]
+                  .map((v) => v.toString(16).padStart(2, "0"))
+                  .join("");
+              spriteMatrix[r][c] = hex;
+            }
+          }
+        }
+        renderSpriteEditor();
+      };
+      img.src = dataUrl;
+    }
+
+    function paintSpriteAtPointer(e) {
+      const rect = spriteCanvas.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width;
+      const ny = (e.clientY - rect.top) / rect.height;
+      const colIdx = Math.floor(nx * spriteGridSize);
+      const rowIdx = Math.floor(ny * spriteGridSize);
+      if (rowIdx < 0 || rowIdx >= spriteGridSize || colIdx < 0 || colIdx >= spriteGridSize) return;
+
+      spriteMatrix[rowIdx][colIdx] = spriteTool === "eraser" ? null : spriteColorInput.value;
+      renderSpriteEditor();
+    }
+
+    spriteCanvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      isDrawingSprite = true;
+      spriteCanvas.setPointerCapture(e.pointerId);
+      paintSpriteAtPointer(e);
+    });
+
+    spriteCanvas.addEventListener("pointermove", (e) => {
+      if (!isDrawingSprite) return;
+      paintSpriteAtPointer(e);
+    });
+
+    function stopDrawingSprite() {
+      isDrawingSprite = false;
+    }
+    spriteCanvas.addEventListener("pointerup", stopDrawingSprite);
+    spriteCanvas.addEventListener("pointercancel", stopDrawingSprite);
+
+    spriteGridSelect.addEventListener("change", () => {
+      spriteGridSize = Number(spriteGridSelect.value) || 16;
+      spriteMatrix = createEmptyMatrix(spriteGridSize);
+      renderSpriteEditor();
+    });
+
+    btnSpritePen.onclick = () => setSpriteTool("pen");
+    btnSpriteEraser.onclick = () => setSpriteTool("eraser");
+
+    document.getElementById("btn-sprite-clear").onclick = () => {
+      spriteMatrix = createEmptyMatrix(spriteGridSize);
+      renderSpriteEditor();
+    };
+
+    function exportSpriteDataURL() {
+      const out = document.createElement("canvas");
+      out.width = spriteGridSize;
+      out.height = spriteGridSize;
+      const octx = out.getContext("2d");
+      let hasPixel = false;
+
+      for (let r = 0; r < spriteGridSize; r++) {
+        for (let c = 0; c < spriteGridSize; c++) {
+          const col = spriteMatrix[r][c];
+          if (col) {
+            octx.fillStyle = col;
+            octx.fillRect(c, r, 1, 1);
+            hasPixel = true;
+          }
+        }
+      }
+      return hasPixel ? out.toDataURL("image/png") : null;
+    }
+
+    document.getElementById("btn-sprite-apply").onclick = () => {
+      let targetEnt = getSelectedEntity();
+      if (!targetEnt) {
+        addEmptyObject();
+        targetEnt = getSelectedEntity();
+      }
+      if (!targetEnt) return;
+
+      const dataUrl = exportSpriteDataURL();
+      targetEnt.spriteData = dataUrl;
+      targetEnt._spriteImg = null;
+      syncSpriteInspector(targetEnt);
+      renderHierarchy();
+      closeSpriteModal();
+    };
+
+    function openSpriteCreator(loadFromSelected = true) {
+      closeAllDrawers();
+      setSpriteTool("pen");
+      const ent = getSelectedEntity();
+      if (loadFromSelected && ent && ent.spriteData) {
+        loadSpriteFromDataURL(ent.spriteData, spriteGridSize);
+      } else {
+        spriteMatrix = createEmptyMatrix(spriteGridSize);
+        renderSpriteEditor();
+      }
+      spriteModal.classList.add("open");
+    }
+
+    function closeSpriteModal() {
+      isDrawingSprite = false;
+      spriteModal.classList.remove("open");
+    }
+
+    document.getElementById("btn-open-sprite").onclick = () => openSpriteCreator(true);
+
+    // ==========================================
+    // PLAY / STOP, ORIENTATION, SAVE, EXPORT
+    // ==========================================
+    const btnPlay = document.getElementById("btn-play");
+    const btnStop = document.getElementById("btn-stop");
+    const modeText = document.getElementById("mode-text");
+
+    btnPlay.onclick = () => {
+      closeAllDrawers();
+      closeSpriteModal();
+      resetAllVirtualInputs();
+      savedSnapshot = JSON.stringify(engine.currentScene.toJSON());
+      engine.mode = "play";
+      btnPlay.style.display = "none";
+      btnStop.style.display = "flex";
+      modeText.textContent = "PLAY";
+      modeText.style.color = "#22c55e";
+      renderPlacedUIControls();
+    };
+
+    btnStop.onclick = () => {
+      engine.mode = "edit";
+      resetAllVirtualInputs();
+      btnPlay.style.display = "flex";
+      btnStop.style.display = "none";
+      modeText.textContent = "EDIT";
+      modeText.style.color = "var(--text)";
+
+      if (savedSnapshot) {
+        const restored = Scene.fromJSON(JSON.parse(savedSnapshot));
+        attachSceneUI(restored);
+        engine.loadScene(restored);
+        renderHierarchy();
+        renderPlacedUIControls();
+        updateHudStats();
+        syncInspectorValues();
+      }
+    };
+
+    const btnOrientLandscape = document.getElementById("btn-orient-landscape");
+    const btnOrientPortrait = document.getElementById("btn-orient-portrait");
+    const stageSizeLabel = document.getElementById("stage-size-label");
+
+    const btnMatchParent = document.getElementById("btn-match-parent");
+    const orientButtonsRow = document.getElementById("orient-buttons-row");
+
+    function syncMatchParentUI() {
+      const mp = !!engine.matchParent;
+      if (btnMatchParent) {
+        btnMatchParent.innerHTML = `<span class="ico-blue">📐</span> Match Parent (Sesuai Layar): ${mp ? "ON" : "OFF"}`;
+        btnMatchParent.classList.toggle("btn-primary", mp);
+      }
+      if (orientButtonsRow) {
+        orientButtonsRow.style.opacity = mp ? "0.45" : "1";
+        orientButtonsRow.style.pointerEvents = mp ? "none" : "auto";
+      }
+      stageSizeLabel.textContent = mp
+        ? `${engine.worldWidth}×${engine.worldHeight} (Parent)`
+        : `${engine.worldWidth}×${engine.worldHeight}`;
+    }
+
+    function applyMatchParentMode(enabled, recenter = true) {
+      engine.setMatchParent(!!enabled, recenter);
+      localStorage.setItem("mini2d_match_parent", String(!!engine.matchParent));
+      syncMatchParentUI();
+      updateHudStats();
+    }
+
+    if (btnMatchParent) {
+      btnMatchParent.onclick = () => applyMatchParentMode(!engine.matchParent, true);
+    }
+
+    function applyEditorOrientation(mode, recenter = true) {
+      engine.setOrientation(mode, recenter);
+      localStorage.setItem("mini2d_orientation", engine.orientation);
+      btnOrientLandscape.classList.toggle("btn-primary", engine.orientation === "landscape");
+      btnOrientPortrait.classList.toggle("btn-primary", engine.orientation === "portrait");
+      syncMatchParentUI();
+      updateHudStats();
+    }
+
+    btnOrientLandscape.onclick = () => applyEditorOrientation("landscape", true);
+    btnOrientPortrait.onclick = () => applyEditorOrientation("portrait", true);
+    applyEditorOrientation(savedOrientation, true);
+    if (savedMatchParent) {
+      applyMatchParentMode(true, true);
+    }
+
+    document.getElementById("btn-reset-zoom").onclick = () => {
+      engine.resetView();
+      updateHudStats();
+      closeAllDrawers();
+    };
+
+    document.getElementById("btn-snap").onclick = (e) => {
+      snapToGrid = !snapToGrid;
+      engine.showGrid = snapToGrid;
+      e.target.textContent = "🧲 Snap Grid: " + (snapToGrid ? "ON" : "OFF");
+    };
+
+    document.getElementById("btn-debug").onclick = (e) => {
+      engine.debug = !engine.debug;
+      e.target.textContent = "🟩 Hitbox Debug: " + (engine.debug ? "ON" : "OFF");
+    };
+
+    const btnCamFollow = document.getElementById("btn-cam-follow");
+    function syncCamFollowBtn() {
+      if (!btnCamFollow) return;
+      const active = engine.cameraFollowPlayer !== false;
+      btnCamFollow.innerHTML = `<span class="ico-blue">📷</span> Camera Follow Player: ${active ? "ON" : "OFF"}`;
+      btnCamFollow.classList.toggle("btn-primary", active);
+    }
+    syncCamFollowBtn();
+    btnCamFollow.onclick = () => {
+      engine.cameraFollowPlayer = !(engine.cameraFollowPlayer !== false);
+      localStorage.setItem("mini2d_cam_follow", String(engine.cameraFollowPlayer));
+      syncCamFollowBtn();
+    };
+
+    const btnInfiniteWorld = document.getElementById("btn-infinite-world");
+    function syncInfiniteWorldBtn() {
+      if (!btnInfiniteWorld) return;
+      const active = !!engine.infiniteWorld;
+      btnInfiniteWorld.innerHTML = `<span class="ico-blue">♾️</span> Kanvas Tidak Terbatas: ${active ? "ON" : "OFF"}`;
+      btnInfiniteWorld.classList.toggle("btn-primary", active);
+    }
+    syncInfiniteWorldBtn();
+    btnInfiniteWorld.onclick = () => {
+      engine.infiniteWorld = !engine.infiniteWorld;
+      localStorage.setItem("mini2d_infinite_world", String(engine.infiniteWorld));
+      syncInfiniteWorldBtn();
+    };
+
+    document.getElementById("btn-save").onclick = () => {
+      localStorage.setItem("mini2d_project", JSON.stringify(engine.currentScene.toJSON()));
+      localStorage.setItem("mini2d_orientation", engine.orientation);
+      localStorage.setItem("mini2d_view_mode", engine.viewMode);
+      localStorage.setItem("mini2d_cam_follow", String(engine.cameraFollowPlayer !== false));
+      localStorage.setItem("mini2d_infinite_world", String(!!engine.infiniteWorld));
+      localStorage.setItem("mini2d_match_parent", String(!!engine.matchParent));
+      closeAllDrawers();
+      alert("Project tersimpan!");
+    };
+
+    document.getElementById("btn-reset").onclick = () => {
+      if (!confirm("Hapus semua objek dan kontrol UI?")) return;
+      localStorage.removeItem("mini2d_project");
+      const fresh = createDefaultScene();
+      attachSceneUI(fresh);
+      engine.loadScene(fresh);
+      selectEntity(null);
+      selectUIControl(null);
+      closeAllDrawers();
+    };
+
+    document.getElementById("btn-export").onclick = () => {
+      closeAllDrawers();
+      const isMatchParent = !!engine.matchParent;
+      const exportW = isMatchParent ? Math.max(200, Math.round(window.innerWidth || engine.worldWidth)) : engine.worldWidth;
+      const exportH = isMatchParent ? Math.max(200, Math.round(window.innerHeight || engine.worldHeight)) : engine.worldHeight;
+      const isPortrait = exportH > exportW;
+      const aspectCss = isMatchParent ? "auto" : (isPortrait ? "9/16" : "16/9");
+      const sceneJSON = JSON.stringify(engine.currentScene.toJSON(), null, 2);
+      const inlineEngineCode = `/**
+ * Mini2DEngine v0.9 - Lightweight HTML5 Canvas Game Engine + Manual UI Control Placement
+ * Fitur: Delta-Time Loop, Scene Manager, Entity System (Empty/Custom), Sprite Pixel/Image Data,
+ * View Mode ("side-view" | "top-down"), Manual UI Placement (Button Left/Right/Jump & Joystick)
+ * terhubung ke objek Player, Serialization (JSON/Export), Multi-Rotation, Pinch Zoom & Two-Finger Pan.
+ */
+
+class InputManager {
+  constructor() {
+    this.keys = {};
+    this.touch = { left: false, right: false, jump: false };
+    this.joystick = {
+      active: false,
+      x: 0,      // -1 sampai 1
+      y: 0,      // -1 sampai 1
+      angle: 0,  // derajat
+      force: 0   // 0 sampai 1
+    };
+
+    window.addEventListener("keydown", (e) => {
+      this.keys[e.code] = true;
+    });
+    window.addEventListener("keyup", (e) => {
+      this.keys[e.code] = false;
+    });
+  }
+
+  isDown(code) {
+    return !!this.keys[code];
+  }
+
+  setJoystickVector(nx, ny) {
+    const mag = Math.hypot(nx, ny);
+    if (mag > 1) {
+      nx /= mag;
+      ny /= mag;
+    }
+    const clampedMag = Math.min(1, mag);
+    this.joystick.x = Number(nx.toFixed(3));
+    this.joystick.y = Number(ny.toFixed(3));
+    this.joystick.force = Number(clampedMag.toFixed(3));
+    this.joystick.active = clampedMag > 0.04;
+    if (this.joystick.active) {
+      this.joystick.angle = Math.round((Math.atan2(ny, nx) * 180) / Math.PI);
+    }
+  }
+
+  resetJoystick() {
+    this.joystick.active = false;
+    this.joystick.x = 0;
+    this.joystick.y = 0;
+    this.joystick.force = 0;
+  }
+
+  getMoveAxis() {
+    let moveX = 0;
+    let moveY = 0;
+
+    if (this.isDown("ArrowLeft") || this.isDown("KeyA") || this.touch.left) moveX -= 1;
+    if (this.isDown("ArrowRight") || this.isDown("KeyD") || this.touch.right) moveX += 1;
+    if (this.isDown("ArrowUp") || this.isDown("KeyW")) moveY -= 1;
+    if (this.isDown("ArrowDown") || this.isDown("KeyS")) moveY += 1;
+
+    if (this.joystick.active) {
+      if (Math.abs(this.joystick.x) > Math.abs(moveX)) moveX = this.joystick.x;
+      if (Math.abs(this.joystick.y) > Math.abs(moveY)) moveY = this.joystick.y;
+    }
+
+    const len = Math.hypot(moveX, moveY);
+    if (len > 1) {
+      moveX /= len;
+      moveY /= len;
+    }
+
+    return { x: moveX, y: moveY };
+  }
+}
+
+class Entity {
+  constructor(name, x, y, w, h, options = {}) {
+    this.id = options.id || "ent_" + Math.random().toString(36).slice(2, 8);
+    this.name = name || "Empty_Object";
+    this.x = Number(x) || 0;
+    this.y = Number(y) || 0;
+    this.w = Number(w) || 40;
+    this.h = Number(h) || 40;
+    this.rotation = Number(options.rotation) || 0;
+
+    this.vx = 0;
+    this.vy = 0;
+
+    this.color = options.color || "#38bdf8";
+    this.spriteData = options.spriteData || null;
+    this._spriteImg = null;
+    this._spriteSrc = null;
+
+    this.tag = options.tag || "empty";
+    this.behavior = options.behavior || "none"; // "none" | "player" | "coin" | "patrol"
+    this.isStatic = !!options.isStatic;
+    this.isTrigger = !!options.isTrigger;
+    this.useGravity = !!options.useGravity;
+    this.speed = Number(options.speed) || 240;
+    this.jumpForce = Number(options.jumpForce) || 500;
+
+    this.grounded = false;
+    this.destroyed = false;
+
+    this._startX = this.x;
+    this._startY = this.y;
+    this._timer = Math.random() * Math.PI * 2;
+    this._dir = 1;
+
+    this._boundsCache = { x: this.x, y: this.y, w: this.w, h: this.h };
+    this._boundsDirty = true;
+
+    this.onUpdate = null;
+    this.onRender = null;
+    this.onCollision = null;
+  }
+
+  _getSpriteImage() {
+    if (!this.spriteData) {
+      this._spriteImg = null;
+      this._spriteSrc = null;
+      return null;
+    }
+    if (this._spriteSrc !== this.spriteData || !this._spriteImg) {
+      const img = new Image();
+      img.src = this.spriteData;
+      this._spriteImg = img;
+      this._spriteSrc = this.spriteData;
+    }
+    if (this._spriteImg.complete && this._spriteImg.naturalWidth > 0) {
+      return this._spriteImg;
+    }
+    return null;
+  }
+
+  markBoundsDirty() {
+    this._boundsDirty = true;
+  }
+
+  getCenter() {
+    return {
+      x: this.x + this.w / 2,
+      y: this.y + this.h / 2
+    };
+  }
+
+  getRotationRad() {
+    return (this.rotation * Math.PI) / 180;
+  }
+
+  containsPoint(wx, wy) {
+    const cx = this.x + this.w / 2;
+    const cy = this.y + this.h / 2;
+    const rad = -(this.rotation * Math.PI) / 180;
+    const dx = wx - cx;
+    const dy = wy - cy;
+    const localX = dx * Math.cos(rad) - dy * Math.sin(rad);
+    const localY = dx * Math.sin(rad) + dy * Math.cos(rad);
+    return (
+      localX >= -this.w / 2 &&
+      localX <= this.w / 2 &&
+      localY >= -this.h / 2 &&
+      localY <= this.h / 2
+    );
+  }
+
+  getWorldBounds() {
+    if (!this._boundsDirty) {
+      return this._boundsCache;
+    }
+
+    const b = this._boundsCache;
+    if (!this.rotation || this.rotation % 360 === 0) {
+      b.x = this.x;
+      b.y = this.y;
+      b.w = this.w;
+      b.h = this.h;
+    } else {
+      const rad = (this.rotation * Math.PI) / 180;
+      const cos = Math.abs(Math.cos(rad));
+      const sin = Math.abs(Math.sin(rad));
+      const bw = this.w * cos + this.h * sin;
+      const bh = this.w * sin + this.h * cos;
+      const cx = this.x + this.w / 2;
+      const cy = this.y + this.h / 2;
+      b.x = cx - bw / 2;
+      b.y = cy - bh / 2;
+      b.w = bw;
+      b.h = bh;
+    }
+    this._boundsDirty = false;
+    return b;
+  }
+
+  clone() {
+    return Entity.fromJSON(this.toJSON());
+  }
+
+  toJSON() {
+    return {
+      id: this.id,
+      name: this.name,
+      x: Math.round(this.x),
+      y: Math.round(this.y),
+      w: Math.round(this.w),
+      h: Math.round(this.h),
+      rotation: Math.round(this.rotation * 10) / 10,
+      color: this.color,
+      spriteData: this.spriteData || null,
+      tag: this.tag,
+      behavior: this.behavior,
+      isStatic: this.isStatic,
+      isTrigger: this.isTrigger,
+      useGravity: this.useGravity,
+      speed: this.speed,
+      jumpForce: this.jumpForce
+    };
+  }
+
+  static fromJSON(data) {
+    return new Entity(data.name, data.x, data.y, data.w, data.h, data);
+  }
+
+  applyBuiltInBehavior(dt, input, engine) {
+    const maxW = engine.worldWidth || engine.width;
+    const maxH = engine.worldHeight || engine.height;
+    const isTopDown = engine.viewMode === "top-down";
+
+    if (this.behavior === "player") {
+      const axis = input.getMoveAxis();
+
+      if (isTopDown) {
+        this.vx = axis.x * this.speed;
+        this.vy = axis.y * this.speed;
+      } else {
+        this.vx = axis.x * this.speed;
+        if (
+          (input.isDown("Space") || input.isDown("ArrowUp") || input.isDown("KeyW") || input.touch.jump) &&
+          this.grounded
+        ) {
+          this.vy = -this.jumpForce;
+          this.grounded = false;
+        }
+      }
+
+      if (!engine.infiniteWorld) {
+        if (this.x < 0) {
+          this.x = 0;
+          this._boundsDirty = true;
+        }
+        if (this.x + this.w > maxW) {
+          this.x = maxW - this.w;
+          this._boundsDirty = true;
+        }
+        if (this.y < 0) {
+          this.y = 0;
+          this._boundsDirty = true;
+        }
+        if (this.y + this.h > maxH) {
+          this.y = maxH - this.h;
+          this._boundsDirty = true;
+        }
+      }
+    } else if (this.behavior === "coin") {
+      this._timer += dt * 4;
+      this.y = this._startY + Math.sin(this._timer) * 6;
+      this._boundsDirty = true;
+    } else if (this.behavior === "patrol") {
+      this.vx = (this.speed * 0.5) * this._dir;
+      if (this.x > this._startX + 80) this._dir = -1;
+      if (this.x < this._startX - 80) this._dir = 1;
+    } else if (this.behavior === "obstacle") {
+      this._timer += dt * 3;
+      if (!this.isStatic && this.speed > 0) {
+        this.vx = (this.speed * 0.4) * this._dir;
+        if (this.x > this._startX + 60) this._dir = -1;
+        if (this.x < this._startX - 60) this._dir = 1;
+      }
+    }
+  }
+
+  _drawBody(ctx, x, y, w, h, zoom = 1) {
+    const spriteImg = this._getSpriteImage();
+    if (spriteImg) {
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(spriteImg, x, y, w, h);
+      ctx.restore();
+      return;
+    }
+
+    if (this.color) {
+      ctx.fillStyle = this.color;
+      ctx.fillRect(x, y, w, h);
+    }
+
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.55)";
+    ctx.lineWidth = 1 / zoom;
+    ctx.setLineDash([4 / zoom, 3 / zoom]);
+    ctx.strokeRect(x, y, w, h);
+    ctx.setLineDash([]);
+  }
+
+  render(ctx, debug = false, isSelected = false, zoom = 1) {
+    const hasRotation = this.rotation && this.rotation % 360 !== 0;
+
+    if (!hasRotation && !isSelected && !this.onRender) {
+      this._drawBody(ctx, this.x, this.y, this.w, this.h, zoom);
+
+      if (debug) {
+        ctx.strokeStyle = this.isTrigger ? "#facc15" : "#22c55e";
+        ctx.lineWidth = 1 / zoom;
+        ctx.strokeRect(this.x, this.y, this.w, this.h);
+      }
+      return;
+    }
+
+    const cx = this.x + this.w / 2;
+    const cy = this.y + this.h / 2;
+    const rad = (this.rotation * Math.PI) / 180;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (hasRotation) ctx.rotate(rad);
+
+    if (this.onRender) {
+      this.onRender(ctx);
+    } else {
+      this._drawBody(ctx, -this.w / 2, -this.h / 2, this.w, this.h, zoom);
+    }
+
+    if (debug) {
+      ctx.strokeStyle = this.isTrigger ? "#facc15" : "#22c55e";
+      ctx.lineWidth = 1 / zoom;
+      ctx.strokeRect(-this.w / 2, -this.h / 2, this.w, this.h);
+    }
+
+    if (isSelected) {
+      const invZ = 1 / zoom;
+      ctx.strokeStyle = "#f43f5e";
+      ctx.lineWidth = 2 * invZ;
+      ctx.strokeRect(-this.w / 2 - 2 * invZ, -this.h / 2 - 2 * invZ, this.w + 4 * invZ, this.h + 4 * invZ);
+
+      const rSize = 10 * invZ;
+      ctx.fillStyle = "#f43f5e";
+      ctx.fillRect(this.w / 2 - rSize / 2, this.h / 2 - rSize / 2, rSize, rSize);
+
+      const handleDist = 26 * invZ;
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.5 * invZ;
+      ctx.beginPath();
+      ctx.moveTo(0, -this.h / 2);
+      ctx.lineTo(0, -this.h / 2 - handleDist);
+      ctx.stroke();
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(0, -this.h / 2 - handleDist, 6 * invZ, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#060911";
+      ctx.lineWidth = 1.5 * invZ;
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+}
+
+class Scene {
+  constructor(name = "MainScene") {
+    this.name = name;
+    this.entities = [];
+    this.uiControls = [];
+    this.score = 0;
+    this.onRenderUI = null;
+  }
+
+  add(...items) {
+    for (const item of items) {
+      this.entities.push(item);
+    }
+  }
+
+  remove(entity) {
+    this.entities = this.entities.filter((e) => e !== entity);
+  }
+
+  addUIControl(control) {
+    const item = {
+      id: control.id || "ui_" + Math.random().toString(36).slice(2, 8),
+      type: control.type || "btn-left",
+      x: Math.round(Number(control.x) || 40),
+      y: Math.round(Number(control.y) || 340),
+      size: Math.max(36, Math.round(Number(control.size) || (control.type === "joystick" ? 116 : 60))),
+      label: control.label ?? (
+        control.type === "btn-left" ? "◀" :
+        control.type === "btn-right" ? "▶" :
+        control.type === "btn-jump" ? "JUMP" : "JOYSTICK"
+      ),
+      targetPlayerId: control.targetPlayerId || ""
+    };
+    this.uiControls.push(item);
+    return item;
+  }
+
+  removeUIControl(id) {
+    this.uiControls = this.uiControls.filter((c) => c.id !== id);
+  }
+
+  toJSON() {
+    return {
+      name: this.name,
+      entities: this.entities.map((e) => e.toJSON()),
+      uiControls: this.uiControls.map((c) => ({ ...c }))
+    };
+  }
+
+  static fromJSON(data) {
+    const scene = new Scene(data.name || "MainScene");
+    if (Array.isArray(data.entities)) {
+      for (const entData of data.entities) {
+        scene.add(Entity.fromJSON(entData));
+      }
+    }
+    if (Array.isArray(data.uiControls)) {
+      for (const uiData of data.uiControls) {
+        scene.addUIControl(uiData);
+      }
+    }
+    return scene;
+  }
+
+  update(dt, engine) {
+    const list = this.entities;
+    const len = list.length;
+    let hasDestroyed = false;
+    const isTopDown = engine.viewMode === "top-down";
+
+    for (let i = 0; i < len; i++) {
+      const e = list[i];
+      if (!e.destroyed && e.isStatic && e._boundsDirty) {
+        e.getWorldBounds();
+      }
+    }
+
+    for (let i = 0; i < len; i++) {
+      const ent = list[i];
+      if (ent.destroyed) {
+        hasDestroyed = true;
+        continue;
+      }
+
+      ent.applyBuiltInBehavior(dt, engine.input, engine);
+      if (ent.onUpdate) {
+        ent.onUpdate(dt, engine.input, this);
+      }
+
+      if (!ent.isStatic) {
+        if (!isTopDown && ent.useGravity) {
+          ent.vy += engine.gravity * dt;
+        }
+
+        if (ent.vx !== 0) {
+          ent.x += ent.vx * dt;
+          ent._boundsDirty = true;
+          this._resolveCollisions(ent, "x");
+        }
+
+        ent.grounded = false;
+        if (ent.vy !== 0) {
+          ent.y += ent.vy * dt;
+          ent._boundsDirty = true;
+          this._resolveCollisions(ent, "y");
+        }
+      }
+
+      if (ent.destroyed) hasDestroyed = true;
+    }
+
+    if (hasDestroyed) {
+      this.entities = list.filter((e) => !e.destroyed);
+    }
+  }
+
+  _resolveCollisions(entity, axis) {
+    const list = this.entities;
+    const len = list.length;
+    let bA = entity.getWorldBounds();
+
+    for (let i = 0; i < len; i++) {
+      const other = list[i];
+      if (other === entity || other.destroyed) continue;
+
+      const bB = other.getWorldBounds();
+
+      if (
+        bA.x < bB.x + bB.w &&
+        bA.x + bA.w > bB.x &&
+        bA.y < bB.y + bB.h &&
+        bA.y + bA.h > bB.y
+      ) {
+        if (entity.behavior === "player" && other.behavior === "coin") {
+          other.destroyed = true;
+          this.score += 10;
+        } else if (
+          entity.behavior === "player" &&
+          (other.tag === "hazard" || other.behavior === "obstacle")
+        ) {
+          entity.x = entity._startX;
+          entity.y = entity._startY;
+          entity.vx = 0;
+          entity.vy = 0;
+          entity._boundsDirty = true;
+          bA = entity.getWorldBounds();
+        }
+
+        if (entity.onCollision) entity.onCollision(other);
+        if (other.onCollision) other.onCollision(entity);
+
+        if (entity.isTrigger || other.isTrigger) continue;
+
+        const padX = (bA.w - entity.w) / 2;
+        const padY = (bA.h - entity.h) / 2;
+
+        if (axis === "x") {
+          if (entity.vx > 0) entity.x = bB.x - bA.w + padX;
+          else if (entity.vx < 0) entity.x = bB.x + bB.w + padX;
+          entity.vx = 0;
+          entity._boundsDirty = true;
+          bA = entity.getWorldBounds();
+        } else if (axis === "y") {
+          if (entity.vy > 0) {
+            entity.y = bB.y - bA.h + padY;
+            entity.grounded = true;
+          } else if (entity.vy < 0) {
+            entity.y = bB.y + bB.h + padY;
+          }
+          entity.vy = 0;
+          entity._boundsDirty = true;
+          bA = entity.getWorldBounds();
+        }
+      }
+    }
+  }
+
+  render(ctx, engine, selectedId = null) {
+    const list = this.entities;
+    const len = list.length;
+    for (let i = 0; i < len; i++) {
+      const ent = list[i];
+      if (!ent.destroyed) {
+        ent.render(ctx, engine.debug, ent.id === selectedId, engine.zoom);
+      }
+    }
+  }
+
+  static checkAABB(a, b) {
+    return (
+      a.x < b.x + b.w &&
+      a.x + a.w > b.x &&
+      a.y < b.y + b.h &&
+      a.y + a.h > b.y
+    );
+  }
+}
+
+class Mini2DEngine {
+  constructor(canvasId, config = {}) {
+    this.canvas = document.getElementById(canvasId);
+    if (!this.canvas) {
+      throw new Error(\`Canvas dengan id "\${canvasId}" tidak ditemukan.\`);
+    }
+    this.ctx = this.canvas.getContext("2d", { alpha: false });
+
+    this.orientation = config.orientation || "landscape";
+    this.viewMode = config.viewMode || "side-view";
+    this.worldWidth = config.worldWidth ?? (this.orientation === "portrait" ? 450 : 800);
+    this.worldHeight = config.worldHeight ?? (this.orientation === "portrait" ? 800 : 450);
+    this.fullscreen = config.fullscreen ?? true;
+
+    this.gravity = config.gravity ?? 1100;
+    this.bgColor = config.bgColor || "#0b1120";
+    this.debug = config.debug ?? false;
+    this.gridSize = config.gridSize ?? 20;
+    this.showGrid = config.showGrid ?? true;
+
+    this.input = new InputManager();
+    this.currentScene = null;
+
+    this.zoom = config.zoom ?? 1;
+    this.minZoom = config.minZoom ?? 0.3;
+    this.maxZoom = config.maxZoom ?? 3;
+    this.panX = config.panX ?? 0;
+    this.panY = config.panY ?? 0;
+
+    this.mode = config.mode || "edit";
+    this.cameraFollowPlayer = config.cameraFollowPlayer ?? true;
+    this.infiniteWorld = config.infiniteWorld ?? false;
+    this.matchParent = config.matchParent ?? false;
+    this.selectedEntityId = null;
+    this.selectedUIId = null;
+
+    this.running = false;
+    this.lastTime = 0;
+    this.fps = 60;
+    this._frameCount = 0;
+    this._fpsTimer = 0;
+    this._dpr = 1;
+    this.onStatsUpdate = null;
+
+    if (this.fullscreen) {
+      this.resize(true);
+      window.addEventListener("resize", () => this.resize(false));
+    } else {
+      this.width = this.canvas.width || this.worldWidth;
+      this.height = this.canvas.height || this.worldHeight;
+    }
+  }
+
+  setViewMode(mode) {
+    this.viewMode = mode === "top-down" ? "top-down" : "side-view";
+  }
+
+  _syncWorldToParentSize() {
+    const parentEl = this.canvas.parentElement;
+    const rect = parentEl ? parentEl.getBoundingClientRect() : this.canvas.getBoundingClientRect();
+    const w = Math.max(200, Math.round(rect.width || window.innerWidth || 800));
+    const h = Math.max(200, Math.round(rect.height || window.innerHeight || 450));
+    this.worldWidth = w;
+    this.worldHeight = h;
+    this.orientation = h > w ? "portrait" : "landscape";
+  }
+
+  setMatchParent(enabled, recenter = true) {
+    this.matchParent = !!enabled;
+    if (this.matchParent) {
+      this._syncWorldToParentSize();
+      if (!this.fullscreen) {
+        this.canvas.width = this.worldWidth;
+        this.canvas.height = this.worldHeight;
+        this.width = this.worldWidth;
+        this.height = this.worldHeight;
+      } else {
+        this.resize(recenter);
+      }
+    } else {
+      this.setOrientation(this.orientation, recenter);
+    }
+  }
+
+  setOrientation(mode, recenter = true) {
+    this.orientation = mode === "portrait" ? "portrait" : "landscape";
+    if (this.matchParent) {
+      this._syncWorldToParentSize();
+    } else if (this.orientation === "portrait") {
+      this.worldWidth = 450;
+      this.worldHeight = 800;
+    } else {
+      this.worldWidth = 800;
+      this.worldHeight = 450;
+    }
+
+    if (!this.fullscreen) {
+      this.canvas.width = this.worldWidth;
+      this.canvas.height = this.worldHeight;
+      this.width = this.worldWidth;
+      this.height = this.worldHeight;
+    } else if (recenter) {
+      this.resize(true);
+    }
+  }
+
+  resize(centerCamera = false) {
+    if (!this.fullscreen) return;
+    const rect = this.canvas.getBoundingClientRect();
+    this._dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    this.width = Math.max(1, Math.round(rect.width));
+    this.height = Math.max(1, Math.round(rect.height));
+
+    if (this.matchParent) {
+      this.worldWidth = Math.max(200, this.width);
+      this.worldHeight = Math.max(200, this.height);
+      this.orientation = this.worldHeight > this.worldWidth ? "portrait" : "landscape";
+    }
+
+    this.canvas.width = Math.round(this.width * this._dpr);
+    this.canvas.height = Math.round(this.height * this._dpr);
+    this.ctx.setTransform(this._dpr, 0, 0, this._dpr, 0, 0);
+
+    if (centerCamera) {
+      if (this.matchParent) {
+        this.zoom = 1;
+        this.panX = 0;
+        this.panY = 0;
+      } else {
+        const fitScale = Math.min(
+          (this.width - 32) / this.worldWidth,
+          (this.height - 32) / this.worldHeight,
+          1
+        );
+        this.zoom = Math.max(this.minZoom, fitScale);
+        this.panX = (this.width - this.worldWidth * this.zoom) / 2;
+        this.panY = (this.height - this.worldHeight * this.zoom) / 2;
+      }
+      if (this.onStatsUpdate) this.onStatsUpdate(this.fps, this.zoom);
+    }
+  }
+
+  loadScene(scene) {
+    this.currentScene = scene;
+  }
+
+  start() {
+    if (this.running) return;
+    this.running = true;
+    this.lastTime = performance.now();
+    requestAnimationFrame((t) => this._loop(t));
+  }
+
+  stop() {
+    this.running = false;
+  }
+
+  setZoom(nextZoom, pivotScreenX = null, pivotScreenY = null) {
+    const clamped = Math.max(this.minZoom, Math.min(this.maxZoom, nextZoom));
+    if (Math.abs(clamped - this.zoom) < 0.0001) return;
+
+    const px = pivotScreenX ?? this.width / 2;
+    const py = pivotScreenY ?? this.height / 2;
+
+    const worldX = (px - this.panX) / this.zoom;
+    const worldY = (py - this.panY) / this.zoom;
+
+    this.zoom = clamped;
+    this.panX = px - worldX * this.zoom;
+    this.panY = py - worldY * this.zoom;
+
+    if (this.onStatsUpdate) this.onStatsUpdate(this.fps, this.zoom);
+  }
+
+  panBy(dx, dy) {
+    this.panX += dx;
+    this.panY += dy;
+  }
+
+  resetView() {
+    if (this.fullscreen) {
+      this.resize(true);
+    } else {
+      this.zoom = 1;
+      this.panX = 0;
+      this.panY = 0;
+      if (this.onStatsUpdate) this.onStatsUpdate(this.fps, this.zoom);
+    }
+  }
+
+  _drawGrid() {
+    if (!this.showGrid || this.mode !== "edit") return;
+    const g = this.gridSize;
+    const startX = Math.floor(-this.panX / this.zoom / g) * g - g;
+    const endX = Math.ceil((this.width - this.panX) / this.zoom / g) * g + g;
+    const startY = Math.floor(-this.panY / this.zoom / g) * g - g;
+    const endY = Math.ceil((this.height - this.panY) / this.zoom / g) * g + g;
+
+    this.ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+    this.ctx.lineWidth = 1 / this.zoom;
+    this.ctx.beginPath();
+    for (let x = startX; x <= endX; x += g) {
+      this.ctx.moveTo(x, startY);
+      this.ctx.lineTo(x, endY);
+    }
+    for (let y = startY; y <= endY; y += g) {
+      this.ctx.moveTo(startX, y);
+      this.ctx.lineTo(endX, y);
+    }
+    this.ctx.stroke();
+
+    this.ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+    this.ctx.lineWidth = 1.5 / this.zoom;
+    this.ctx.strokeRect(0, 0, this.worldWidth, this.worldHeight);
+  }
+
+  _loop(timestamp) {
+    if (!this.running) return;
+
+    const rawDt = (timestamp - this.lastTime) / 1000;
+    const dt = Math.min(rawDt, 0.05);
+    this.lastTime = timestamp;
+
+    this._frameCount++;
+    this._fpsTimer += rawDt;
+    if (this._fpsTimer >= 0.5) {
+      this.fps = Math.min(60, Math.round(this._frameCount / this._fpsTimer));
+      this._frameCount = 0;
+      this._fpsTimer = 0;
+      if (this.onStatsUpdate) this.onStatsUpdate(this.fps, this.zoom);
+    }
+
+    if (this.currentScene && this.mode === "play") {
+      this.currentScene.update(dt, this);
+      if (this.cameraFollowPlayer !== false) {
+        const player = this.currentScene.entities.find((e) => !e.destroyed && e.behavior === "player");
+        if (player) {
+          const pc = player.getCenter();
+          const targetPanX = this.width * 0.5 - pc.x * this.zoom;
+          const targetPanY = this.height * 0.5 - pc.y * this.zoom;
+          const smooth = 1 - Math.exp(-8 * dt);
+          this.panX += (targetPanX - this.panX) * smooth;
+          this.panY += (targetPanY - this.panY) * smooth;
+        }
+      }
+    }
+
+    this.ctx.setTransform(this._dpr, 0, 0, this._dpr, 0, 0);
+    this.ctx.fillStyle = this.bgColor;
+    this.ctx.fillRect(0, 0, this.width, this.height);
+
+    this.ctx.save();
+    this.ctx.translate(this.panX, this.panY);
+    this.ctx.scale(this.zoom, this.zoom);
+
+    if (this.mode === "edit") {
+      this._drawGrid();
+    } else {
+      this.ctx.save();
+      this.ctx.strokeStyle = this.infiniteWorld ? "rgba(56, 189, 248, 0.28)" : "rgba(56, 189, 248, 0.25)";
+      this.ctx.lineWidth = 1 / this.zoom;
+      if (this.infiniteWorld) {
+        this.ctx.setLineDash([8 / this.zoom, 6 / this.zoom]);
+      }
+      this.ctx.strokeRect(0, 0, this.worldWidth, this.worldHeight);
+      this.ctx.restore();
+    }
+
+    if (this.currentScene) {
+      this.currentScene.render(
+        this.ctx,
+        this,
+        this.mode === "edit" ? this.selectedEntityId : null
+      );
+    }
+
+    this.ctx.restore();
+
+    if (this.currentScene && this.currentScene.onRenderUI) {
+      this.currentScene.onRenderUI(this.ctx, this.currentScene);
+    }
+
+    requestAnimationFrame((t) => this._loop(t));
+  }
+}
+`;
+      const htmlOutput = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>${engine.currentScene.name} - Mini2D</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; background: #060911; display: flex; justify-content: center; align-items: center; overflow: hidden; user-select: none; font-family: system-ui, -apple-system, sans-serif; }
+    canvas { ${isMatchParent ? "width: 100vw; height: 100dvh; border: none; border-radius: 0;" : `max-width: 100vw; max-height: 100dvh; aspect-ratio: ${aspectCss}; border: 1.5px solid #334155; border-radius: 8px;`} touch-action: none; display: block; }
+    #uiLayer { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+    .placed-ui { position: fixed; pointer-events: auto; display: flex; align-items: center; justify-content: center; touch-action: none; user-select: none; }
+    .ui-vbtn { width: 100%; height: 100%; border-radius: 16px; background: #38bdf8; color: #062235; border: 2px solid #bae6fd; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: none; }
+    .ui-vbtn.jump { border-radius: 999px; background: #7dd3fc; border-color: #e0f2fe; color: #052033; }
+    .placed-ui.pressed .ui-vbtn { background: #0284c7; border-color: #e0f2fe; color: #f0f9ff; transform: scale(0.95); }
+    .ui-joy-base { width: 100%; height: 100%; border-radius: 999px; background: rgba(56,189,248,0.24); border: 2px solid #38bdf8; display: flex; align-items: center; justify-content: center; position: relative; box-shadow: none; }
+    .ui-joy-knob { position: absolute; left: 50%; top: 50%; width: 42%; height: 42%; margin-left: -21%; margin-top: -21%; border-radius: 999px; background: #7dd3fc; border: 2px solid #e0f2fe; pointer-events: none; transform: translate3d(0px,0px,0); }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="${exportW}" height="${exportH}"></canvas>
+  <div id="uiLayer"></div>
+  <script>
+${inlineEngineCode}
+  <\/script>
+  <script>
+    const sceneData = ${sceneJSON};
+    const scene = Scene.fromJSON(sceneData);
+    const engine = new Mini2DEngine("gameCanvas", {
+      gravity: ${engine.gravity},
+      bgColor: "${engine.bgColor}",
+      orientation: "${isPortrait ? "portrait" : "landscape"}",
+      viewMode: "${engine.viewMode}",
+      worldWidth: ${exportW},
+      worldHeight: ${exportH},
+      cameraFollowPlayer: ${engine.cameraFollowPlayer !== false},
+      infiniteWorld: ${!!engine.infiniteWorld},
+      matchParent: ${isMatchParent},
+      mode: "play",
+      showGrid: false,
+      fullscreen: ${isMatchParent ? "true" : "false"}
+    });
+    engine.loadScene(scene);
+    engine.start();
+
+    const uiLayer = document.getElementById("uiLayer");
+    const players = scene.entities.filter((e) => e.behavior === "player");
+    scene.uiControls.forEach((ctrl) => {
+      const valid = players.length > 0 && (!ctrl.targetPlayerId || ctrl.targetPlayerId === "auto" || players.some((p) => p.id === ctrl.targetPlayerId));
+      if (!valid) return;
+
+      const wrap = document.createElement("div");
+      wrap.className = "placed-ui";
+      wrap.style.left = ctrl.x + "px";
+      wrap.style.top = ctrl.y + "px";
+      wrap.style.width = ctrl.size + "px";
+      wrap.style.height = ctrl.size + "px";
+
+      if (ctrl.type === "joystick") {
+        const base = document.createElement("div");
+        base.className = "ui-joy-base";
+        const knob = document.createElement("div");
+        knob.className = "ui-joy-knob";
+        base.appendChild(knob);
+        wrap.appendChild(base);
+
+        let jid = null;
+        const moveJoy = (cx, cy) => {
+          const r = wrap.getBoundingClientRect();
+          const maxR = Math.max(12, (r.width - knob.offsetWidth) * 0.5);
+          let dx = cx - (r.left + r.width * 0.5);
+          let dy = cy - (r.top + r.height * 0.5);
+          const d = Math.hypot(dx, dy);
+          if (d > maxR && d > 0) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+          knob.style.transform = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0)";
+          engine.input.setJoystickVector(dx / maxR, dy / maxR);
+        };
+        wrap.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); jid = e.pointerId; if (wrap.setPointerCapture) { try { wrap.setPointerCapture(e.pointerId); } catch (_) {} } moveJoy(e.clientX, e.clientY); });
+        wrap.addEventListener("pointermove", (e) => { if (e.pointerId === jid) { e.preventDefault(); moveJoy(e.clientX, e.clientY); } });
+        const endJoy = (e) => { if (jid !== null && e.pointerId !== undefined && e.pointerId !== jid) return; if (jid !== null && wrap.releasePointerCapture) { try { wrap.releasePointerCapture(jid); } catch (_) {} } jid = null; engine.input.resetJoystick(); knob.style.transform = "translate3d(0px,0px,0)"; };
+        wrap.addEventListener("pointerup", endJoy);
+        wrap.addEventListener("pointercancel", endJoy);
+      } else {
+        const btn = document.createElement("div");
+        btn.className = "ui-vbtn" + (ctrl.type === "btn-jump" ? " jump" : "");
+        btn.style.fontSize = Math.max(12, Math.round(ctrl.size * (ctrl.type === "btn-jump" ? 0.21 : 0.34))) + "px";
+        btn.textContent = ctrl.label;
+        wrap.appendChild(btn);
+        const k = ctrl.type === "btn-left" ? "left" : ctrl.type === "btn-right" ? "right" : "jump";
+        wrap.addEventListener("pointerdown", (e) => { e.preventDefault(); if (wrap.setPointerCapture) { try { wrap.setPointerCapture(e.pointerId); } catch (_) {} } engine.input.touch[k] = true; wrap.classList.add("pressed"); });
+        const up = () => { engine.input.touch[k] = false; wrap.classList.remove("pressed"); };
+        wrap.addEventListener("pointerup", up);
+        wrap.addEventListener("pointercancel", up);
+      }
+      uiLayer.appendChild(wrap);
+    });
+  <\/script>
+</body>
+</html>`;
+      document.getElementById("export-code").value = htmlOutput;
+      document.getElementById("export-modal").classList.add("open");
+    };
+
+    function closeExportModal() {
+      document.getElementById("export-modal").classList.remove("open");
+    }
+    function copyExportCode() {
+      const ta = document.getElementById("export-code");
+      ta.select();
+      document.execCommand("copy");
+      alert("Kode disalin!");
+    }
+    function downloadExportFile() {
+      const blob = new Blob([document.getElementById("export-code").value], { type: "text/html" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "game-export.html";
+      a.click();
+    }
+
+    renderPlacedUIControls();
+    renderHierarchy();
+    updateHudStats();
+  </script>
+</body>
+</html>
