@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Light2D Engine - Manual UI Placement</title>
+  <title>Mini2D Studio - Manual UI Placement</title>
   <style>
     :root {
       --bg-dark: #060911;
@@ -630,7 +630,7 @@
 
   <!-- FLOATING STATUS HUD -->
   <div class="hud-pill">
-    <strong><span class="flat-ico" style="width:14px;height:14px;"><svg viewBox="0 0 20 20" fill="none"><polygon points="11.5,2 4.5,11.5 10,11.5 8.5,18 15.5,8.5 10,8.5" fill="#7dd3fc"/></svg></span> Light2D</strong>
+    <strong><span class="flat-ico" style="width:14px;height:14px;"><svg viewBox="0 0 20 20" fill="none"><polygon points="11.5,2 4.5,11.5 10,11.5 8.5,18 15.5,8.5 10,8.5" fill="#7dd3fc"/></svg></span> Mini2D</strong>
     <span id="mode-text">EDIT</span>
     <span id="view-badge" style="color:#7dd3fc">SIDE</span>
     <span id="fps-text" style="color:var(--muted)">60 FPS</span>
@@ -918,16 +918,16 @@
 
   <script src="engine.js"></script>
   <script>
-    const savedOrientation = localStorage.getItem("light2d_orientation") || "landscape";
-    const savedViewMode = localStorage.getItem("light2d_view_mode") || "side-view";
+    const savedOrientation = localStorage.getItem("mini2d_orientation") || "landscape";
+    const savedViewMode = localStorage.getItem("mini2d_view_mode") || "side-view";
 
-    const savedCamFollow = localStorage.getItem("light2d_cam_follow");
+    const savedCamFollow = localStorage.getItem("mini2d_cam_follow");
     const initialCamFollow = savedCamFollow === null ? true : savedCamFollow === "true";
 
-    const savedInfiniteWorld = localStorage.getItem("light2d_infinite_world") === "true";
-    const savedMatchParent = localStorage.getItem("light2d_match_parent") === "true";
+    const savedInfiniteWorld = localStorage.getItem("mini2d_infinite_world") === "true";
+    const savedMatchParent = localStorage.getItem("mini2d_match_parent") === "true";
 
-    const engine = new Light2DEngine("editorCanvas", {
+    const engine = new Mini2DEngine("editorCanvas", {
       gravity: 1100,
       bgColor: "#0b1120",
       orientation: savedOrientation,
@@ -983,7 +983,7 @@
 
     function applyViewMode(mode) {
       engine.setViewMode(mode);
-      localStorage.setItem("light2d_view_mode", engine.viewMode);
+      localStorage.setItem("mini2d_view_mode", engine.viewMode);
       const isTopDown = engine.viewMode === "top-down";
       viewBadge.textContent = isTopDown ? "TOP-DOWN" : "SIDE";
       btnViewSide.classList.toggle("btn-primary", !isTopDown);
@@ -1335,7 +1335,7 @@
       scene.onRenderUI = null;
     }
 
-    const rawSaved = localStorage.getItem("light2d_project");
+    const rawSaved = localStorage.getItem("mini2d_project");
     const initialScene = rawSaved ? Scene.fromJSON(JSON.parse(rawSaved)) : createDefaultScene();
     attachSceneUI(initialScene);
     engine.loadScene(initialScene);
@@ -2361,7 +2361,7 @@
 
     function applyMatchParentMode(enabled, recenter = true) {
       engine.setMatchParent(!!enabled, recenter);
-      localStorage.setItem("light2d_match_parent", String(!!engine.matchParent));
+      localStorage.setItem("mini2d_match_parent", String(!!engine.matchParent));
       syncMatchParentUI();
       updateHudStats();
     }
@@ -2372,7 +2372,7 @@
 
     function applyEditorOrientation(mode, recenter = true) {
       engine.setOrientation(mode, recenter);
-      localStorage.setItem("light2d_orientation", engine.orientation);
+      localStorage.setItem("mini2d_orientation", engine.orientation);
       btnOrientLandscape.classList.toggle("btn-primary", engine.orientation === "landscape");
       btnOrientPortrait.classList.toggle("btn-primary", engine.orientation === "portrait");
       syncMatchParentUI();
@@ -2413,7 +2413,7 @@
     syncCamFollowBtn();
     btnCamFollow.onclick = () => {
       engine.cameraFollowPlayer = !(engine.cameraFollowPlayer !== false);
-      localStorage.setItem("light2d_cam_follow", String(engine.cameraFollowPlayer));
+      localStorage.setItem("mini2d_cam_follow", String(engine.cameraFollowPlayer));
       syncCamFollowBtn();
     };
 
@@ -2427,24 +2427,24 @@
     syncInfiniteWorldBtn();
     btnInfiniteWorld.onclick = () => {
       engine.infiniteWorld = !engine.infiniteWorld;
-      localStorage.setItem("light2d_infinite_world", String(engine.infiniteWorld));
+      localStorage.setItem("mini2d_infinite_world", String(engine.infiniteWorld));
       syncInfiniteWorldBtn();
     };
 
     document.getElementById("btn-save").onclick = () => {
-      localStorage.setItem("light2d_project", JSON.stringify(engine.currentScene.toJSON()));
-      localStorage.setItem("light2d_orientation", engine.orientation);
-      localStorage.setItem("light2d_view_mode", engine.viewMode);
-      localStorage.setItem("light2d_cam_follow", String(engine.cameraFollowPlayer !== false));
-      localStorage.setItem("light2d_infinite_world", String(!!engine.infiniteWorld));
-      localStorage.setItem("light2d_match_parent", String(!!engine.matchParent));
+      localStorage.setItem("mini2d_project", JSON.stringify(engine.currentScene.toJSON()));
+      localStorage.setItem("mini2d_orientation", engine.orientation);
+      localStorage.setItem("mini2d_view_mode", engine.viewMode);
+      localStorage.setItem("mini2d_cam_follow", String(engine.cameraFollowPlayer !== false));
+      localStorage.setItem("mini2d_infinite_world", String(!!engine.infiniteWorld));
+      localStorage.setItem("mini2d_match_parent", String(!!engine.matchParent));
       closeAllDrawers();
       alert("Project tersimpan!");
     };
 
     document.getElementById("btn-reset").onclick = () => {
       if (!confirm("Hapus semua objek dan kontrol UI?")) return;
-      localStorage.removeItem("light2d_project");
+      localStorage.removeItem("mini2d_project");
       const fresh = createDefaultScene();
       attachSceneUI(fresh);
       engine.loadScene(fresh);
@@ -2462,7 +2462,7 @@
       const aspectCss = isMatchParent ? "auto" : (isPortrait ? "9/16" : "16/9");
       const sceneJSON = JSON.stringify(engine.currentScene.toJSON(), null, 2);
       const inlineEngineCode = `/**
- * Light2DEngine v0.9 - Lightweight HTML5 Canvas Game Engine + Manual UI Control Placement
+ * Mini2DEngine v0.9 - Lightweight HTML5 Canvas Game Engine + Manual UI Control Placement
  * Fitur: Delta-Time Loop, Scene Manager, Entity System (Empty/Custom), Sprite Pixel/Image Data,
  * View Mode ("side-view" | "top-down"), Manual UI Placement (Button Left/Right/Jump & Joystick)
  * terhubung ke objek Player, Serialization (JSON/Export), Multi-Rotation, Pinch Zoom & Two-Finger Pan.
@@ -3028,7 +3028,7 @@ class Scene {
   }
 }
 
-class Light2DEngine {
+class Mini2DEngine {
   constructor(canvasId, config = {}) {
     this.canvas = document.getElementById(canvasId);
     if (!this.canvas) {
@@ -3319,7 +3319,7 @@ class Light2DEngine {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>${engine.currentScene.name} - Light2D</title>
+  <title>${engine.currentScene.name} - Mini2D</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { width: 100%; height: 100%; background: #060911; display: flex; justify-content: center; align-items: center; overflow: hidden; user-select: none; font-family: system-ui, -apple-system, sans-serif; }
@@ -3342,7 +3342,7 @@ ${inlineEngineCode}
   <script>
     const sceneData = ${sceneJSON};
     const scene = Scene.fromJSON(sceneData);
-    const engine = new Light2DEngine("gameCanvas", {
+    const engine = new Mini2DEngine("gameCanvas", {
       gravity: ${engine.gravity},
       bgColor: "${engine.bgColor}",
       orientation: "${isPortrait ? "portrait" : "landscape"}",
