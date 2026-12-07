@@ -164,28 +164,84 @@
       box-shadow: none;
     }
 
-    /* SIDE DOCK MENU (SISI KANAN) */
-    .side-dock {
+    /* FLOATING RUBBER DOCK (SATU TOMBOL BULAT YANG BISA DIGESER + EFEK KARET) */
+    .floating-dock-root {
       position: fixed;
-      top: 50%;
-      right: 10px;
-      transform: translateY(-50%);
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 6px;
+      left: calc(100vw - 64px);
+      top: 16px;
+      width: 50px;
+      height: 50px;
+      z-index: 35;
+      touch-action: none;
+    }
+
+    .dock-bubble-toggle {
+      position: relative;
+      z-index: 3;
+      width: 50px;
+      height: 50px;
+      border-radius: 999px;
+      background: linear-gradient(145deg, #0ea5e9, #0284c7);
+      border: 2px solid #bae6fd;
+      color: #f0f9ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      box-shadow: 0 8px 22px rgba(2, 132, 199, 0.45), 0 0 0 3px rgba(15, 23, 42, 0.65);
+      transition: transform 0.42s cubic-bezier(0.34, 1.85, 0.64, 1), background 0.2s ease, box-shadow 0.2s ease;
+      touch-action: none;
+    }
+    .floating-dock-root.dragging .dock-bubble-toggle {
+      cursor: grabbing;
+      transition: none;
+      transform: scale(1.12);
+      box-shadow: 0 12px 28px rgba(56, 189, 248, 0.55), 0 0 0 4px rgba(56, 189, 248, 0.28);
+    }
+    .floating-dock-root.open .dock-bubble-toggle {
+      background: linear-gradient(145deg, #38bdf8, #0369a1);
+      transform: rotate(90deg) scale(1.04);
+    }
+    .floating-dock-root.rubber-pop .dock-bubble-toggle {
+      animation: rubberSquash 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes rubberSquash {
+      0%   { transform: scale(1, 1); }
+      25%  { transform: scale(1.26, 0.78); }
+      50%  { transform: scale(0.84, 1.2); }
+      72%  { transform: scale(1.1, 0.92); }
+      88%  { transform: scale(0.96, 1.04); }
+      100% { transform: scale(1, 1); }
+    }
+
+    .dock-rubber-tray {
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 10px);
+      transform: translateX(-50%);
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      z-index: 30;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 2;
     }
+    .floating-dock-root.expand-up .dock-rubber-tray {
+      top: auto;
+      bottom: calc(100% + 10px);
+      flex-direction: column-reverse;
+    }
+    .floating-dock-root.open .dock-rubber-tray {
+      pointer-events: auto;
+    }
+
     .dock-btn {
-      width: 42px;
-      height: 42px;
-      border-radius: 10px;
-      background: var(--bg-card);
-      border: 1px solid transparent;
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border);
       color: var(--text);
       font-size: 1.15rem;
       display: flex;
@@ -193,14 +249,45 @@
       justify-content: center;
       cursor: pointer;
       position: relative;
-      transition: 0.15s;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(-18px) scale(0.25);
+      pointer-events: none;
+      transition:
+        transform 0.46s cubic-bezier(0.34, 1.75, 0.55, 1),
+        opacity 0.22s ease,
+        border-color 0.15s ease,
+        background 0.15s ease;
+      transition-delay: calc(var(--i, 0) * 28ms);
     }
-    .dock-btn:hover, .dock-btn.active {
+    .floating-dock-root.expand-up .dock-btn {
+      transform: translateY(18px) scale(0.25);
+    }
+    .floating-dock-root.open .dock-btn {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+      transition-delay: calc(var(--i, 0) * 38ms);
+    }
+    .floating-dock-root.open .dock-btn:hover,
+    .floating-dock-root.open .dock-btn.active {
       border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.18);
+      background: rgba(14, 116, 144, 0.92);
+      transform: translateY(0) scale(1.12);
     }
-    .dock-btn.play { background: #15803d; }
-    .dock-btn.stop { background: #b91c1c; display: none; }
+    .floating-dock-root.open .dock-btn:active {
+      transform: translateY(0) scale(0.9, 1.08);
+    }
+    .dock-btn.play {
+      background: #15803d;
+      border-color: #4ade80;
+    }
+    .dock-btn.stop {
+      background: #b91c1c;
+      border-color: #fca5a5;
+      display: none;
+    }
+
     .flat-ico {
       width: 18px;
       height: 18px;
@@ -229,20 +316,15 @@
     .dock-btn.stop .dock-ico {
       color: #e0f2fe;
     }
-    .dock-sep {
-      height: 1px;
-      background: var(--border);
-      margin: 2px 4px;
-    }
 
     /* FLOATING DRAWER PANEL */
     .drawer {
       position: fixed;
       top: 12px;
-      right: 68px;
+      right: 12px;
       bottom: 12px;
       width: 274px;
-      max-width: calc(100vw - 80px);
+      max-width: calc(100vw - 24px);
       background: var(--bg-panel);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -251,8 +333,8 @@
       flex-direction: column;
       gap: 10px;
       overflow-y: auto;
-      z-index: 25;
-      box-shadow: -8px 0 24px rgba(0,0,0,0.5);
+      z-index: 28;
+      box-shadow: -8px 0 24px rgba(0,0,0,0.55);
     }
     .drawer.open { display: flex; }
     .drawer-header {
@@ -644,17 +726,28 @@
   <!-- LAYER KONTROL UI MANUAL (DRAG & POSISIKAN SENDIRI DI LAYAR) -->
   <div id="uiOverlayLayer"></div>
 
-  <!-- SIDE DOCK MENU (SISI KANAN) -->
-  <nav class="side-dock" aria-label="Editor Menu">
-    <button class="dock-btn play" id="btn-play" title="Play Test"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><polygon points="5,3.5 16.5,10 5,16.5" fill="#e0f2fe"/></svg></span></button>
-    <button class="dock-btn stop" id="btn-stop" title="Stop Test"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="4.5" y="4.5" width="11" height="11" rx="1.5" fill="#e0f2fe"/></svg></span></button>
-    <div class="dock-sep"></div>
-    <button class="dock-btn" data-drawer="drawer-add" title="Tambah Objek & UI Kontrol"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="8.5" y="3.5" width="3" height="13" rx="1" fill="#7dd3fc"/><rect x="3.5" y="8.5" width="13" height="3" rx="1" fill="#7dd3fc"/></svg></span></button>
-    <button class="dock-btn" data-drawer="drawer-layers" title="Daftar Objek & UI"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="4" width="14" height="3" rx="1" fill="#7dd3fc"/><rect x="3" y="8.5" width="14" height="3" rx="1" fill="#38bdf8"/><rect x="3" y="13" width="14" height="3" rx="1" fill="#0284c7"/></svg></span></button>
-    <button class="dock-btn" data-drawer="drawer-inspector" title="Properti Objek / UI"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="5" width="14" height="2" rx="1" fill="#7dd3fc"/><circle cx="7" cy="6" r="2.3" fill="#38bdf8"/><rect x="3" y="13" width="14" height="2" rx="1" fill="#7dd3fc"/><circle cx="13" cy="14" r="2.3" fill="#38bdf8"/></svg></span></button>
-    <button class="dock-btn" id="btn-open-sprite" title="Kanvas Pembuat Sprite"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="3.5" y="3.5" width="6" height="6" fill="#7dd3fc"/><rect x="10.5" y="3.5" width="6" height="6" fill="#38bdf8"/><rect x="3.5" y="10.5" width="6" height="6" fill="#0284c7"/><rect x="10.5" y="10.5" width="6" height="6" fill="#bae6fd"/></svg></span></button>
-    <div class="dock-sep"></div>
-    <button class="dock-btn" data-drawer="drawer-settings" title="Pengaturan & Export"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="4.5" y="4.5" width="11" height="11" rx="2.5" stroke="#7dd3fc" stroke-width="2.2"/><circle cx="10" cy="10" r="2.2" fill="#38bdf8"/></svg></span></button>
+  <!-- FLOATING RUBBER BUBBLE MENU (SATU TOMBOL BULAT YANG BISA DIGESER & MELAR) -->
+  <nav class="floating-dock-root" id="floatingDockRoot" aria-label="Editor Menu">
+    <button type="button" class="dock-bubble-toggle" id="dockBubbleToggle" title="Menu Editor (Geser / Tap)">
+      <span class="flat-ico" style="width:22px;height:22px;">
+        <svg viewBox="0 0 24 24" fill="none">
+          <circle cx="8" cy="8" r="2.3" fill="#f0f9ff"/>
+          <circle cx="16" cy="8" r="2.3" fill="#bae6fd"/>
+          <circle cx="8" cy="16" r="2.3" fill="#bae6fd"/>
+          <circle cx="16" cy="16" r="2.3" fill="#f0f9ff"/>
+        </svg>
+      </span>
+    </button>
+
+    <div class="dock-rubber-tray" id="dockRubberTray">
+      <button class="dock-btn play" id="btn-play" style="--i:0" title="Play Test"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><polygon points="5,3.5 16.5,10 5,16.5" fill="#e0f2fe"/></svg></span></button>
+      <button class="dock-btn stop" id="btn-stop" style="--i:0" title="Stop Test"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="4.5" y="4.5" width="11" height="11" rx="1.5" fill="#e0f2fe"/></svg></span></button>
+      <button class="dock-btn" data-drawer="drawer-add" style="--i:1" title="Tambah Objek & UI Kontrol"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="8.5" y="3.5" width="3" height="13" rx="1" fill="#7dd3fc"/><rect x="3.5" y="8.5" width="13" height="3" rx="1" fill="#7dd3fc"/></svg></span></button>
+      <button class="dock-btn" data-drawer="drawer-layers" style="--i:2" title="Daftar Objek & UI"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="4" width="14" height="3" rx="1" fill="#7dd3fc"/><rect x="3" y="8.5" width="14" height="3" rx="1" fill="#38bdf8"/><rect x="3" y="13" width="14" height="3" rx="1" fill="#0284c7"/></svg></span></button>
+      <button class="dock-btn" data-drawer="drawer-inspector" style="--i:3" title="Properti Objek / UI"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="5" width="14" height="2" rx="1" fill="#7dd3fc"/><circle cx="7" cy="6" r="2.3" fill="#38bdf8"/><rect x="3" y="13" width="14" height="2" rx="1" fill="#7dd3fc"/><circle cx="13" cy="14" r="2.3" fill="#38bdf8"/></svg></span></button>
+      <button class="dock-btn" id="btn-open-sprite" style="--i:4" title="Kanvas Pembuat Sprite"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="3.5" y="3.5" width="6" height="6" fill="#7dd3fc"/><rect x="10.5" y="3.5" width="6" height="6" fill="#38bdf8"/><rect x="3.5" y="10.5" width="6" height="6" fill="#0284c7"/><rect x="10.5" y="10.5" width="6" height="6" fill="#bae6fd"/></svg></span></button>
+      <button class="dock-btn" data-drawer="drawer-settings" style="--i:5" title="Pengaturan & Export"><span class="flat-ico"><svg viewBox="0 0 20 20" fill="none"><rect x="4.5" y="4.5" width="11" height="11" rx="2.5" stroke="#7dd3fc" stroke-width="2.2"/><circle cx="10" cy="10" r="2.2" fill="#38bdf8"/></svg></span></button>
+    </div>
   </nav>
 
   <!-- DRAWER 1: TAMBAH OBJEK & KOMPONEN UI -->
@@ -730,7 +823,34 @@
         </div>
         <div class="form-group">
           <label>Warna</label>
-          <input type="color" id="prop-color" />
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" id="prop-color-btn" class="sprite-color-box" aria-label="Pilih Warna Objek" title="Pilih Warna Objek" style="background:#38bdf8;"></button>
+            <span id="prop-color-hex" style="font-size:0.72rem;color:var(--muted);font-family:monospace;">#38bdf8</span>
+            <input type="color" id="prop-color" value="#38bdf8" style="display:none;" aria-hidden="true" />
+          </div>
+        </div>
+      </div>
+      <div id="prop-color-popover" class="sprite-color-popover" style="display:none;">
+        <div class="sprite-swatch-grid" id="prop-swatch-grid"></div>
+        <div class="sprite-custom-color-row">
+          <span>Kustom</span>
+          <button type="button" id="prop-custom-btn" class="sprite-custom-rect-btn" title="Buka Roda Warna" style="background:#38bdf8;"></button>
+        </div>
+        <div id="prop-donut-wrap" class="sprite-donut-wrap" style="display:flex;">
+          <div class="sprite-donut-stage">
+            <canvas id="propDonutCanvas" width="144" height="144"></canvas>
+            <div id="prop-donut-preview" class="sprite-donut-center" title="Warna Terpilih"></div>
+          </div>
+          <div class="sprite-sl-sliders">
+            <label class="sprite-slider-line">
+              <span>Cerah</span>
+              <input type="range" id="prop-lightness-slider" min="10" max="92" value="60" />
+            </label>
+            <label class="sprite-slider-line">
+              <span>Pekat</span>
+              <input type="range" id="prop-saturation-slider" min="0" max="100" value="95" />
+            </label>
+          </div>
         </div>
       </div>
       <div class="form-row">
@@ -812,6 +932,15 @@
       <span><span class="ico-blue"><span class="flat-ico" style="width:14px;height:14px;"><svg viewBox="0 0 20 20" fill="none"><rect x="4.5" y="4.5" width="11" height="11" rx="2.5" stroke="#7dd3fc" stroke-width="2"/><circle cx="10" cy="10" r="2.2" fill="#38bdf8"/></svg></span></span> Menu & Project</span>
       <button class="close-btn" onclick="closeAllDrawers()">✕</button>
     </div>
+    <div class="form-group">
+      <label>Warna Background (Play & Export)</label>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <input type="color" id="setting-bg-color" value="#0b1120" style="width:44px;height:32px;padding:2px;flex:0 0 44px;" />
+        <span id="setting-bg-hex" style="font-size:0.74rem;color:var(--muted);font-family:monospace;flex:1;">#0B1120</span>
+        <button type="button" class="btn" id="btn-reset-bg" style="padding:5px 8px;font-size:0.72rem;">Reset</button>
+      </div>
+    </div>
+
     <div class="form-group">
       <label>Mode Fisika & Gerak Player</label>
       <div class="form-row">
@@ -926,10 +1055,11 @@
 
     const savedInfiniteWorld = localStorage.getItem("light2d_infinite_world") === "true";
     const savedMatchParent = localStorage.getItem("light2d_match_parent") === "true";
+    const savedBgColor = localStorage.getItem("light2d_bg_color") || "#0b1120";
 
     const engine = new Light2DEngine("editorCanvas", {
       gravity: 1100,
-      bgColor: "#0b1120",
+      bgColor: savedBgColor,
       orientation: savedOrientation,
       viewMode: savedViewMode,
       infiniteWorld: savedInfiniteWorld,
@@ -948,15 +1078,144 @@
     let savedSnapshot = null;
 
     // ==========================================
-    // DRAWER NAVIGATION LOGIC
+    // FLOATING RUBBER BUBBLE MENU & DRAWER LOGIC
     // ==========================================
+    const floatingDockRoot = document.getElementById("floatingDockRoot");
+    const dockBubbleToggle = document.getElementById("dockBubbleToggle");
     const dockButtons = document.querySelectorAll(".dock-btn[data-drawer]");
     const drawers = document.querySelectorAll(".drawer");
 
+    function triggerRubberBounce() {
+      floatingDockRoot.classList.remove("rubber-pop");
+      void floatingDockRoot.offsetWidth;
+      floatingDockRoot.classList.add("rubber-pop");
+    }
+
+    function updateDockExpandDirection() {
+      const rect = floatingDockRoot.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      floatingDockRoot.classList.toggle("expand-up", spaceBelow < 310);
+    }
+
+    function setFloatingDockPosition(x, y, persist = false) {
+      const size = 50;
+      const pad = 10;
+      const maxX = Math.max(pad, window.innerWidth - size - pad);
+      const maxY = Math.max(pad, window.innerHeight - size - pad);
+      const clampedX = Math.round(Math.max(pad, Math.min(maxX, x)));
+      const clampedY = Math.round(Math.max(pad, Math.min(maxY, y)));
+      floatingDockRoot.style.left = clampedX + "px";
+      floatingDockRoot.style.top = clampedY + "px";
+      updateDockExpandDirection();
+      if (persist) {
+        localStorage.setItem("light2d_dock_pos", JSON.stringify({ x: clampedX, y: clampedY }));
+      }
+    }
+
+    function toggleFloatingDock(forceState = null) {
+      const nextOpen = forceState !== null ? forceState : !floatingDockRoot.classList.contains("open");
+      updateDockExpandDirection();
+      floatingDockRoot.classList.toggle("open", nextOpen);
+      triggerRubberBounce();
+      if (!nextOpen) {
+        closeAllDrawers();
+      }
+    }
+
+    // Load posisi terakhir tombol bulat
+    (function initFloatingDock() {
+      let startX = window.innerWidth - 62;
+      let startY = 14;
+      try {
+        const savedPos = JSON.parse(localStorage.getItem("light2d_dock_pos") || "null");
+        if (savedPos && typeof savedPos.x === "number" && typeof savedPos.y === "number") {
+          startX = savedPos.x;
+          startY = savedPos.y;
+        }
+      } catch (_) {}
+      setFloatingDockPosition(startX, startY, false);
+
+      let pointerId = null;
+      let startClientX = 0;
+      let startClientY = 0;
+      let origLeft = 0;
+      let origTop = 0;
+      let moved = false;
+
+      dockBubbleToggle.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        pointerId = e.pointerId;
+        startClientX = e.clientX;
+        startClientY = e.clientY;
+        const rect = floatingDockRoot.getBoundingClientRect();
+        origLeft = rect.left;
+        origTop = rect.top;
+        moved = false;
+        floatingDockRoot.classList.add("dragging");
+        if (dockBubbleToggle.setPointerCapture) {
+          try { dockBubbleToggle.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      });
+
+      dockBubbleToggle.addEventListener("pointermove", (e) => {
+        if (e.pointerId !== pointerId) return;
+        const dx = e.clientX - startClientX;
+        const dy = e.clientY - startClientY;
+        if (!moved && Math.hypot(dx, dy) > 6) {
+          moved = true;
+        }
+        if (moved) {
+          setFloatingDockPosition(origLeft + dx, origTop + dy, false);
+        }
+      });
+
+      const endDrag = (e) => {
+        if (pointerId === null || (e.pointerId !== undefined && e.pointerId !== pointerId)) return;
+        if (dockBubbleToggle.releasePointerCapture) {
+          try { dockBubbleToggle.releasePointerCapture(pointerId); } catch (_) {}
+        }
+        pointerId = null;
+        floatingDockRoot.classList.remove("dragging");
+
+        if (moved) {
+          const rect = floatingDockRoot.getBoundingClientRect();
+          setFloatingDockPosition(rect.left, rect.top, true);
+          triggerRubberBounce();
+        } else {
+          toggleFloatingDock();
+        }
+      };
+
+      dockBubbleToggle.addEventListener("pointerup", endDrag);
+      dockBubbleToggle.addEventListener("pointercancel", endDrag);
+
+      window.addEventListener("resize", () => {
+        const rect = floatingDockRoot.getBoundingClientRect();
+        setFloatingDockPosition(rect.left, rect.top, false);
+      });
+    })();
+
     function openDrawer(drawerId) {
+      const dockRect = floatingDockRoot.getBoundingClientRect();
+      const placeLeft = dockRect.left > window.innerWidth * 0.5;
+
       drawers.forEach((d) => {
-        if (d.id === drawerId) d.classList.toggle("open");
-        else d.classList.remove("open");
+        if (d.id === drawerId) {
+          const willOpen = !d.classList.contains("open");
+          d.classList.toggle("open", willOpen);
+          if (willOpen) {
+            if (placeLeft) {
+              d.style.left = "12px";
+              d.style.right = "auto";
+            } else {
+              d.style.right = "12px";
+              d.style.left = "auto";
+            }
+          }
+        } else {
+          d.classList.remove("open");
+        }
       });
       dockButtons.forEach((b) => {
         if (!b.dataset.drawer) return;
@@ -971,7 +1230,10 @@
     }
 
     dockButtons.forEach((btn) => {
-      btn.addEventListener("click", () => openDrawer(btn.dataset.drawer));
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openDrawer(btn.dataset.drawer);
+      });
     });
 
     // ==========================================
@@ -1049,7 +1311,6 @@
         });
       }
 
-      // Posisi awal di tengah layar, bebas digeser manual oleh user
       const startX = Math.round(window.innerWidth / 2 - size / 2);
       const startY = Math.round(window.innerHeight / 2 - size / 2);
 
@@ -1073,7 +1334,6 @@
       const players = getPlayerEntities();
 
       engine.currentScene.uiControls.forEach((ctrl) => {
-        // Saat mode PLAY, kontrol hanya muncul jika ada objek dengan behavior "player" yang valid
         if (!isEdit && !hasValidBoundPlayer(ctrl)) {
           return;
         }
@@ -1108,7 +1368,6 @@
         }
 
         if (isEdit) {
-          // MODE EDIT: Drag (1 jari) & Pinch Resize (2 jari) untuk mengatur letak & ukuran kontrol UI
           const uiPointers = new Map();
           let dragging = false;
           let offsetX = 0;
@@ -1236,7 +1495,6 @@
             }
           });
         } else {
-          // MODE PLAY: Eksekusi input kontrol ke Player
           if (ctrl.type === "joystick") {
             const knob = wrap.querySelector(".ui-joy-knob");
             let joyPointerId = null;
@@ -1745,7 +2003,7 @@
 
       fields.name.value = ent.name;
       fields.tag.value = ent.tag;
-      fields.color.value = ent.color;
+      setPropColor(ent.color || "#38bdf8", true);
       fields.x.value = ent.x;
       fields.y.value = ent.y;
       fields.w.value = ent.w;
@@ -1761,15 +2019,293 @@
       syncSpriteInspector(ent);
     }
 
+    function applyEntityPropertyChange(key, value) {
+      const ent = getSelectedEntity();
+      if (!ent) return;
+
+      if (key === "jump") ent.jumpForce = Number(value);
+      else if (key === "color") ent.color = value;
+      else if (typeof value === "boolean") ent[key] = value;
+      else if (typeof value === "number") ent[key] = value;
+      else ent[key] = value;
+
+      if (key === "behavior" && ent.behavior === "player") {
+        const hasJoystick = engine.currentScene.uiControls.some((c) => c.type === "joystick");
+        if (hasJoystick) {
+          ent.useGravity = false;
+          fields.useGravity.checked = false;
+          applyViewMode("top-down");
+        }
+      }
+
+      ent._startX = ent.x;
+      ent._startY = ent.y;
+      ent.markBoundsDirty();
+      if (key === "rotation") {
+        document.getElementById("rot-label").textContent = ent.rotation + "°";
+      }
+      renderHierarchy();
+      renderPlacedUIControls();
+      updateHudStats();
+    }
+
     Object.entries(fields).forEach(([key, el]) => {
       el.addEventListener("input", () => {
-        const ent = getSelectedEntity();
-        if (!ent) return;
+        if (el.type === "checkbox") applyEntityPropertyChange(key, el.checked);
+        else if (el.type === "number") applyEntityPropertyChange(key, Number(el.value));
+        else applyEntityPropertyChange(key, el.value);
+      });
+    });
 
-        if (key === "jump") ent.jumpForce = Number(el.value);
-        else if (el.type === "checkbox") ent[key] = el.checked;
-        else if (el.type === "number") ent[key] = Number(el.value);
-        else ent[key] = el.value;
+    const PRESET_COLORS = [
+      "#38bdf8", "#0284c7", "#22c55e", "#facc15",
+      "#f97316", "#ef4444", "#a855f7", "#ec4899",
+      "#ffffff", "#cbd5e1", "#64748b", "#1e293b",
+      "#0f172a", "#14b8a6", "#84cc16", "#fde047"
+    ];
+
+    function hslToHex(h, s, l) {
+      s /= 100;
+      l /= 100;
+      const k = (n) => (n + h / 30) % 12;
+      const a = s * Math.min(l, 1 - l);
+      const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+      const toHex = (x) => Math.round(x * 255).toString(16).padStart(2, "0");
+      return "#" + toHex(f(0)) + toHex(f(8)) + toHex(f(4));
+    }
+
+    function hexToHsl(hex) {
+      const clean = hex.replace("#", "");
+      if (clean.length !== 6) return { h: 199, s: 95, l: 60 };
+      const r = parseInt(clean.slice(0, 2), 16) / 255;
+      const g = parseInt(clean.slice(2, 4), 16) / 255;
+      const b = parseInt(clean.slice(4, 6), 16) / 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0;
+      const l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case r: h = ((g - b) / d + (g < b ? 6 : 0)) * 60; break;
+          case g: h = ((b - r) / d + 2) * 60; break;
+          case b: h = ((r - g) / d + 4) * 60; break;
+        }
+      }
+      return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
+    }
+
+    const propColorBtn = document.getElementById("prop-color-btn");
+    const propColorHex = document.getElementById("prop-color-hex");
+    const propColorPopover = document.getElementById("prop-color-popover");
+    const propSwatchGrid = document.getElementById("prop-swatch-grid");
+    const propCustomBtn = document.getElementById("prop-custom-btn");
+    const propDonutWrap = document.getElementById("prop-donut-wrap");
+    const propDonutCanvas = document.getElementById("propDonutCanvas");
+    const propDonutPreview = document.getElementById("prop-donut-preview");
+    const propLightSlider = document.getElementById("prop-lightness-slider");
+    const propSatSlider = document.getElementById("prop-saturation-slider");
+
+    let propDonutHue = 199;
+    let propDonutSat = 95;
+    let propDonutLight = 60;
+    let isDraggingPropDonut = false;
+
+    function drawPropDonutWheel() {
+      if (!propDonutCanvas) return;
+      const dctx = propDonutCanvas.getContext("2d");
+      const w = propDonutCanvas.width;
+      const h = propDonutCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const outerR = cx - 4;
+      const innerR = outerR - 24;
+
+      dctx.clearRect(0, 0, w, h);
+
+      for (let deg = 0; deg < 360; deg += 2) {
+        const startRad = ((deg - 1.5) * Math.PI) / 180;
+        const endRad = ((deg + 1.5) * Math.PI) / 180;
+        dctx.beginPath();
+        dctx.arc(cx, cy, outerR, startRad, endRad);
+        dctx.arc(cx, cy, innerR, endRad, startRad, true);
+        dctx.closePath();
+        dctx.fillStyle = `hsl(${deg}, ${propDonutSat}%, ${propDonutLight}%)`;
+        dctx.fill();
+      }
+
+      dctx.strokeStyle = "rgba(255,255,255,0.22)";
+      dctx.lineWidth = 1.5;
+      dctx.beginPath();
+      dctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+      dctx.stroke();
+      dctx.beginPath();
+      dctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+      dctx.stroke();
+
+      const rad = (propDonutHue * Math.PI) / 180;
+      const midR = (outerR + innerR) / 2;
+      const hx = cx + Math.cos(rad) * midR;
+      const hy = cy + Math.sin(rad) * midR;
+      dctx.beginPath();
+      dctx.arc(hx, hy, 7, 0, Math.PI * 2);
+      dctx.fillStyle = hslToHex(propDonutHue, propDonutSat, propDonutLight);
+      dctx.fill();
+      dctx.lineWidth = 2.2;
+      dctx.strokeStyle = "#ffffff";
+      dctx.stroke();
+    }
+
+    function setPropColor(hex, syncHsl = true, applyToEntity = false) {
+      if (!hex) return;
+      fields.color.value = hex;
+      if (propColorHex) propColorHex.textContent = hex.toUpperCase();
+      if (propColorBtn) propColorBtn.style.background = hex;
+      if (propCustomBtn) propCustomBtn.style.background = hex;
+      if (propDonutPreview) propDonutPreview.style.background = hex;
+      if (syncHsl) {
+        const parsed = hexToHsl(hex);
+        propDonutHue = parsed.h;
+        propDonutSat = parsed.s;
+        propDonutLight = Math.max(10, Math.min(92, parsed.l));
+        if (propSatSlider) propSatSlider.value = String(propDonutSat);
+        if (propLightSlider) propLightSlider.value = String(propDonutLight);
+      }
+      if (propSwatchGrid) {
+        propSwatchGrid.querySelectorAll(".sprite-swatch").forEach((el) => {
+          el.classList.toggle("active", el.dataset.color.toLowerCase() === hex.toLowerCase());
+        });
+      }
+      if (applyToEntity) {
+        applyEntityPropertyChange("color", hex);
+      }
+    }
+
+    function updatePropDonutFromPointer(e) {
+      if (!propDonutCanvas) return;
+      const rect = propDonutCanvas.getBoundingClientRect();
+      const dx = e.clientX - (rect.left + rect.width / 2);
+      const dy = e.clientY - (rect.top + rect.height / 2);
+      let deg = Math.round((Math.atan2(dy, dx) * 180) / Math.PI);
+      if (deg < 0) deg += 360;
+      propDonutHue = deg;
+      const hex = hslToHex(propDonutHue, propDonutSat, propDonutLight);
+      setPropColor(hex, false, true);
+      drawPropDonutWheel();
+    }
+
+    if (propSwatchGrid) {
+      PRESET_COLORS.forEach((hex) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "sprite-swatch";
+        b.dataset.color = hex;
+        b.style.background = hex;
+        b.title = hex;
+        b.onclick = () => {
+          setPropColor(hex, true, true);
+          if (propDonutWrap) propDonutWrap.style.display = "none";
+          if (propColorPopover) propColorPopover.style.display = "none";
+        };
+        propSwatchGrid.appendChild(b);
+      });
+    }
+
+    function togglePropColorPopover(e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      if (!propColorPopover) return;
+      const isOpen = propColorPopover.style.display !== "none";
+      propColorPopover.style.display = isOpen ? "none" : "flex";
+      if (!isOpen) {
+        if (propSwatchGrid && propSwatchGrid.children.length === 0 && typeof PRESET_COLORS !== "undefined") {
+          PRESET_COLORS.forEach((hex) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "sprite-swatch";
+            b.dataset.color = hex;
+            b.style.background = hex;
+            b.title = hex;
+            b.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              setPropColor(hex, true, true);
+              if (propDonutWrap) propDonutWrap.style.display = "none";
+              if (propColorPopover) propColorPopover.style.display = "none";
+            });
+            propSwatchGrid.appendChild(b);
+          });
+        }
+        setPropColor(fields.color.value || "#38bdf8", true, false);
+        if (propDonutWrap) {
+          propDonutWrap.style.display = "flex";
+          drawPropDonutWheel();
+        }
+        propColorPopover.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    function togglePropCustomDonut(e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      if (!propDonutWrap) return;
+      const isOpen = propDonutWrap.style.display !== "none";
+      propDonutWrap.style.display = isOpen ? "none" : "flex";
+      if (!isOpen) {
+        setPropColor(fields.color.value || "#38bdf8", true, false);
+        drawPropDonutWheel();
+        propDonutWrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    if (propColorBtn) {
+      propColorBtn.addEventListener("click", togglePropColorPopover);
+    }
+
+    if (propCustomBtn) {
+      propCustomBtn.addEventListener("click", togglePropCustomDonut);
+    }
+
+    if (propDonutCanvas) {
+      propDonutCanvas.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        isDraggingPropDonut = true;
+        propDonutCanvas.setPointerCapture(e.pointerId);
+        updatePropDonutFromPointer(e);
+      });
+      propDonutCanvas.addEventListener("pointermove", (e) => {
+        if (!isDraggingPropDonut) return;
+        updatePropDonutFromPointer(e);
+      });
+      const stopPropDonutDrag = () => { isDraggingPropDonut = false; };
+      propDonutCanvas.addEventListener("pointerup", stopPropDonutDrag);
+      propDonutCanvas.addEventListener("pointercancel", stopPropDonutDrag);
+    }
+
+    if (propLightSlider) {
+      propLightSlider.addEventListener("input", () => {
+        propDonutLight = Number(propLightSlider.value);
+        const hex = hslToHex(propDonutHue, propDonutSat, propDonutLight);
+        setPropColor(hex, false, true);
+        drawPropDonutWheel();
+      });
+    }
+
+    if (propSatSlider) {
+      propSatSlider.addEventListener("input", () => {
+        propDonutSat = Number(propSatSlider.value);
+        const hex = hslToHex(propDonutHue, propDonutSat, propDonutLight);
+        setPropColor(hex, false, true);
+        drawPropDonutWheel();
+      });
+    }
+
+    setPropColor(fields.color.value || "#38bdf8", true, false);
+
+    if (false) {
 
         if (key === "behavior" && ent.behavior === "player") {
           const hasJoystick = engine.currentScene.uiControls.some((c) => c.type === "joystick");
@@ -1780,17 +2316,7 @@
           }
         }
 
-        ent._startX = ent.x;
-        ent._startY = ent.y;
-        ent.markBoundsDirty();
-        if (key === "rotation") {
-          document.getElementById("rot-label").textContent = ent.rotation + "°";
-        }
-        renderHierarchy();
-        renderPlacedUIControls();
-        updateHudStats();
-      });
-    });
+    }
 
     Object.entries(uiFields).forEach(([key, el]) => {
       el.addEventListener("input", () => {
@@ -1917,36 +2443,6 @@
     let donutLight = 60;
     let isDraggingDonut = false;
 
-    function hslToHex(h, s, l) {
-      s /= 100;
-      l /= 100;
-      const k = (n) => (n + h / 30) % 12;
-      const a = s * Math.min(l, 1 - l);
-      const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
-      const toHex = (x) => Math.round(x * 255).toString(16).padStart(2, "0");
-      return "#" + toHex(f(0)) + toHex(f(8)) + toHex(f(4));
-    }
-
-    function hexToHsl(hex) {
-      const clean = hex.replace("#", "");
-      if (clean.length !== 6) return { h: 199, s: 95, l: 60 };
-      const r = parseInt(clean.slice(0, 2), 16) / 255;
-      const g = parseInt(clean.slice(2, 4), 16) / 255;
-      const b = parseInt(clean.slice(4, 6), 16) / 255;
-      const max = Math.max(r, g, b), min = Math.min(r, g, b);
-      let h = 0, s = 0;
-      const l = (max + min) / 2;
-      if (max !== min) {
-        const d = max - min;
-        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-        switch (max) {
-          case r: h = ((g - b) / d + (g < b ? 6 : 0)) * 60; break;
-          case g: h = ((b - r) / d + 2) * 60; break;
-          case b: h = ((r - g) / d + 4) * 60; break;
-        }
-      }
-      return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
-    }
 
     function drawDonutWheel() {
       if (!spriteDonutCanvas) return;
@@ -1971,7 +2467,6 @@
         dctx.fill();
       }
 
-      // Ring borders
       dctx.strokeStyle = "rgba(255,255,255,0.22)";
       dctx.lineWidth = 1.5;
       dctx.beginPath();
@@ -1981,7 +2476,6 @@
       dctx.arc(cx, cy, innerR, 0, Math.PI * 2);
       dctx.stroke();
 
-      // Hue indicator handle
       const rad = (donutHue * Math.PI) / 180;
       const midR = (outerR + innerR) / 2;
       const hx = cx + Math.cos(rad) * midR;
@@ -2009,12 +2503,6 @@
       drawDonutWheel();
     }
 
-    const PRESET_COLORS = [
-      "#38bdf8", "#0284c7", "#22c55e", "#facc15",
-      "#f97316", "#ef4444", "#a855f7", "#ec4899",
-      "#ffffff", "#cbd5e1", "#64748b", "#1e293b",
-      "#0f172a", "#14b8a6", "#84cc16", "#fde047"
-    ];
 
     function setSpriteColor(hex, syncHsl = true) {
       if (!hex) return;
@@ -2278,6 +2766,7 @@
 
     function openSpriteCreator(loadFromSelected = true) {
       closeAllDrawers();
+      toggleFloatingDock(false);
       setSpriteTool("pen");
       const ent = getSelectedEntity();
       if (loadFromSelected && ent && ent.spriteData) {
@@ -2296,7 +2785,10 @@
       spriteModal.classList.remove("open");
     }
 
-    document.getElementById("btn-open-sprite").onclick = () => openSpriteCreator(true);
+    document.getElementById("btn-open-sprite").onclick = (e) => {
+      e.stopPropagation();
+      openSpriteCreator(true);
+    };
 
     // ==========================================
     // PLAY / STOP, ORIENTATION, SAVE, EXPORT
@@ -2305,8 +2797,10 @@
     const btnStop = document.getElementById("btn-stop");
     const modeText = document.getElementById("mode-text");
 
-    btnPlay.onclick = () => {
+    btnPlay.onclick = (e) => {
+      e.stopPropagation();
       closeAllDrawers();
+      toggleFloatingDock(false);
       closeSpriteModal();
       resetAllVirtualInputs();
       savedSnapshot = JSON.stringify(engine.currentScene.toJSON());
@@ -2318,7 +2812,8 @@
       renderPlacedUIControls();
     };
 
-    btnStop.onclick = () => {
+    btnStop.onclick = (e) => {
+      e.stopPropagation();
       engine.mode = "edit";
       resetAllVirtualInputs();
       btnPlay.style.display = "flex";
@@ -2362,6 +2857,7 @@
     function applyMatchParentMode(enabled, recenter = true) {
       engine.setMatchParent(!!enabled, recenter);
       localStorage.setItem("light2d_match_parent", String(!!engine.matchParent));
+      localStorage.setItem("light2d_bg_color", engine.bgColor || "#0b1120");
       syncMatchParentUI();
       updateHudStats();
     }
@@ -2427,9 +2923,36 @@
     syncInfiniteWorldBtn();
     btnInfiniteWorld.onclick = () => {
       engine.infiniteWorld = !engine.infiniteWorld;
-      localStorage.setItem("light2d_infinite_world", String(engine.infiniteWorld));
+      localStorage.setItem("light2d_infinite_world", String(!!engine.infiniteWorld));
       syncInfiniteWorldBtn();
     };
+
+    const settingBgColor = document.getElementById("setting-bg-color");
+    const settingBgHex = document.getElementById("setting-bg-hex");
+    const btnResetBg = document.getElementById("btn-reset-bg");
+
+    function syncBgColorUI() {
+      const col = engine.bgColor || "#0b1120";
+      if (settingBgColor) settingBgColor.value = col;
+      if (settingBgHex) settingBgHex.textContent = col.toUpperCase();
+    }
+    syncBgColorUI();
+
+    if (settingBgColor) {
+      settingBgColor.addEventListener("input", () => {
+        engine.bgColor = settingBgColor.value;
+        localStorage.setItem("light2d_bg_color", engine.bgColor);
+        syncBgColorUI();
+      });
+    }
+
+    if (btnResetBg) {
+      btnResetBg.onclick = () => {
+        engine.bgColor = "#0b1120";
+        localStorage.setItem("light2d_bg_color", engine.bgColor);
+        syncBgColorUI();
+      };
+    }
 
     document.getElementById("btn-save").onclick = () => {
       localStorage.setItem("light2d_project", JSON.stringify(engine.currentScene.toJSON()));
@@ -2558,7 +3081,7 @@ class Entity {
     this._spriteSrc = null;
 
     this.tag = options.tag || "empty";
-    this.behavior = options.behavior || "none"; // "none" | "player" | "coin" | "patrol"
+    this.behavior = options.behavior || "none";
     this.isStatic = !!options.isStatic;
     this.isTrigger = !!options.isTrigger;
     this.useGravity = !!options.useGravity;
@@ -3277,7 +3800,7 @@ class Light2DEngine {
     }
 
     this.ctx.setTransform(this._dpr, 0, 0, this._dpr, 0, 0);
-    this.ctx.fillStyle = this.bgColor;
+    this.ctx.fillStyle = this.mode === "play" ? this.bgColor : "#0b1120";
     this.ctx.fillRect(0, 0, this.width, this.height);
 
     this.ctx.save();
@@ -3286,14 +3809,6 @@ class Light2DEngine {
 
     if (this.mode === "edit") {
       this._drawGrid();
-    } else {
-      this.ctx.save();
-      this.ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
-      this.ctx.lineWidth = 1 / this.zoom;
-      if (this.infiniteWorld) {
-      }
-      this.ctx.strokeRect(0, 0, this.worldWidth, this.worldHeight);
-      this.ctx.restore();
     }
 
     if (this.currentScene) {
@@ -3323,7 +3838,7 @@ class Light2DEngine {
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { width: 100%; height: 100%; background: #060911; display: flex; justify-content: center; align-items: center; overflow: hidden; user-select: none; font-family: system-ui, -apple-system, sans-serif; }
-    canvas { ${isMatchParent ? "width: 100vw; height: 100dvh; border: none; border-radius: 0;" : `max-width: 100vw; max-height: 100dvh; aspect-ratio: ${aspectCss}; border: 1.5px solid #334155; border-radius: 8px;`} touch-action: none; display: block; }
+    canvas { ${isMatchParent ? "width: 100vw; height: 100dvh; border: none; border-radius: 0;" : `max-width: 100vw; max-height: 100dvh; aspect-ratio: ${aspectCss}; border: none; border-radius: 0;`} touch-action: none; display: block; }
     #uiLayer { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
     .placed-ui { position: fixed; pointer-events: auto; display: flex; align-items: center; justify-content: center; touch-action: none; user-select: none; }
     .ui-vbtn { width: 100%; height: 100%; border-radius: 16px; background: #38bdf8; color: #062235; border: 2px solid #bae6fd; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: none; }
